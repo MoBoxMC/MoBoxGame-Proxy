@@ -9,7 +9,7 @@ import org.moboxmc.MoBoxGame.Lib.Model.GameState;
 import org.moboxmc.MoBoxGame.Lib.Model.MotdStatus;
 import org.moboxmc.MoBoxGame.Lib.Model.ServerType;
 import org.moboxmc.MoBoxGame.Lib.Motd.MotdParseResult;
-import org.moboxmc.MoBoxGame.Lib.MoBoxGameLib;
+import org.moboxmc.MoBoxGame.Lib.API.LibApi;
 import org.moboxmc.MoBoxGame.Proxy.Config.GroupType;
 import org.moboxmc.MoBoxGame.Proxy.Config.ProxySettings;
 
@@ -21,12 +21,12 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 public class MotdProbeService {
     private final Plugin plugin;
-    private final MoBoxGameLib lib;
+    private final LibApi lib;
     private final ServerRegistry registry;
     private ScheduledTask timer;
     private volatile boolean running;
 
-    public MotdProbeService(Plugin plugin, MoBoxGameLib lib, ServerRegistry registry) {
+    public MotdProbeService(Plugin plugin, LibApi lib, ServerRegistry registry) {
         if (plugin == null || lib == null || registry == null) {
             throw new IllegalArgumentException("探测服务参数不能为空");
         }

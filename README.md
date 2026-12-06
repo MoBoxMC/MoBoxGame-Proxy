@@ -28,7 +28,10 @@ target/MoBoxGame-Proxy-0.1.0-SNAPSHOT.jar
 
 - 总体规划：`../Plan/总体开发规划.md`
 - 本插件开发文档：`../Plan/MoBoxGame-Proxy-开发文档.md`
-- 依赖：`MoBoxGame-Lib-Core`、`MoBoxGame-Lib-Bungee` 0.1.0-SNAPSHOT
+- Maven 依赖：`MoBoxGame-Lib-Bungee` 0.1.0-SNAPSHOT（provided）
+- 运行依赖：共享插件 `MoBoxGame-Lib`（与 Proxy 一起放在代理 `plugins/`）
+
+Proxy JAR 不包含 `org/moboxmc/MoBoxGame/Lib/**`，启动时通过 `BungeeLibProvider` 获取共享 `LibApi`。
 
 ## 开发约定
 
@@ -40,5 +43,5 @@ target/MoBoxGame-Proxy-0.1.0-SNAPSHOT.jar
 ## GitHub Actions 自动构建
 
 - push / pull request：自动执行 Maven 构建和测试。
-- 推送 * 标签：自动构建并创建 GitHub Release，附加 JAR 和 SHA256SUMS.txt。
+- 推送 `v*` 标签：自动构建并创建 GitHub Release，附加 JAR 和 SHA256SUMS.txt。
 

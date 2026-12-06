@@ -34,6 +34,17 @@ jobs:
         run: |
           chmod +x mvnw
           ./mvnw -B clean verify
+      - name: Verify shared Lib boundary
+        run: |
+          ARTIFACT=$(find target -maxdepth 1 -name 'MoBoxGame-Proxy-*.jar' | head -n 1)
+          test -n "$ARTIFACT"
+          jar tf "$ARTIFACT" | grep -q '^plugin.yml$'
+          jar tf "$ARTIFACT" | grep -q '^org/moboxmc/MoBoxGame/Proxy/MoBoxGameProxy.class$'
+          jar tf "$ARTIFACT" | grep -q '^com/mysql/cj/jdbc/Driver.class$'
+          if jar tf "$ARTIFACT" | grep -q '^org/moboxmc/MoBoxGame/Lib/'; then
+            echo 'Proxy JAR must not embed shared Lib classes'
+            exit 1
+          fi
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:

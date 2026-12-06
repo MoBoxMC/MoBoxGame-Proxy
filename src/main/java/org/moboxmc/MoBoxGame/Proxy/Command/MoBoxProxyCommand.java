@@ -123,7 +123,7 @@ public class MoBoxProxyCommand extends Command {
             return;
         }
         line(sender,"command.rooms-header",gameId == null
-                ? plugin.getLib().getMessages().raw("value.all") : gameId);
+                ? plugin.getMessages().raw("value.all") : gameId);
         boolean found = false;
         long now = System.currentTimeMillis();
         for (ManagedServer server : plugin.getRegistry().all()) {
@@ -155,8 +155,8 @@ public class MoBoxProxyCommand extends Command {
                 line(sender,"command.queue-header",own.getGameId());
                 line(sender,"command.queue-line",plugin.getQueues().position(own.getPlayerUuid()),
                         own.getPlayerName(),own.isVip()
-                                ? plugin.getLib().getMessages().raw("value.vip")
-                                : plugin.getLib().getMessages().raw("value.normal"));
+                                ? plugin.getMessages().raw("value.vip")
+                                : plugin.getMessages().raw("value.normal"));
                 return;
             }
         }
@@ -184,8 +184,8 @@ public class MoBoxProxyCommand extends Command {
         for (int i = 0; i < entries.size(); i++) {
             QueueEntry entry = entries.get(i);
             line(sender,"command.queue-line",i + 1,entry.getPlayerName(),entry.isVip()
-                    ? plugin.getLib().getMessages().raw("value.vip")
-                    : plugin.getLib().getMessages().raw("value.normal"));
+                    ? plugin.getMessages().raw("value.vip")
+                    : plugin.getMessages().raw("value.normal"));
         }
     }
 
@@ -337,15 +337,15 @@ public class MoBoxProxyCommand extends Command {
     }
 
     private String value(boolean enabled) {
-        MessageService messages = plugin.getLib().getMessages();
+        MessageService messages = plugin.getMessages();
         return messages.raw(enabled ? "value.enabled" : "value.disabled");
     }
 
     private void reply(CommandSender sender, String key, Object... args) {
-        sender.sendMessage(plugin.getLib().getMessages().getWithPrefix(key,args));
+        sender.sendMessage(plugin.getMessages().getWithPrefix(key,args));
     }
 
     private void line(CommandSender sender, String key, Object... args) {
-        sender.sendMessage(plugin.getLib().getMessages().get(key,args));
+        sender.sendMessage(plugin.getMessages().get(key,args));
     }
 }

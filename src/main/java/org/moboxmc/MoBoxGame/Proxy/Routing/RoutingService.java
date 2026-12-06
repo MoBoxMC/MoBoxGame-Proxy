@@ -9,7 +9,8 @@ import net.md_5.bungee.api.event.ServerConnectEvent;
 import net.md_5.bungee.api.plugin.Plugin;
 import org.moboxmc.MoBoxGame.Lib.Model.RoomReservation;
 import org.moboxmc.MoBoxGame.Lib.Model.GameState;
-import org.moboxmc.MoBoxGame.Lib.MoBoxGameLib;
+import org.moboxmc.MoBoxGame.Lib.API.LibApi;
+import org.moboxmc.MoBoxGame.Lib.Message.MessageService;
 import org.moboxmc.MoBoxGame.Lib.Protocol.MessageType;
 import org.moboxmc.MoBoxGame.Lib.Protocol.NetworkMessage;
 import org.moboxmc.MoBoxGame.Lib.Protocol.ProtocolException;
@@ -39,7 +40,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 public class RoutingService {
     private final Plugin plugin;
-    private final MoBoxGameLib lib;
+    private final LibApi lib;
+    private final MessageService messages;
     private final ServerRegistry registry;
     private final ReservationManager reservations;
     private final QueueManager queues;
@@ -47,11 +49,12 @@ public class RoutingService {
     private final ReconnectManager reconnects;
     private final AtomicBoolean maintenance;
 
-    public RoutingService(Plugin plugin, MoBoxGameLib lib, ServerRegistry registry,
+    public RoutingService(Plugin plugin, LibApi lib, MessageService messages, ServerRegistry registry,
                           ReservationManager reservations, QueueManager queues, SessionManager sessions,
                           ReconnectManager reconnects) {
         this.plugin = plugin;
         this.lib = lib;
+        this.messages = messages;
         this.registry = registry;
         this.reservations = reservations;
         this.queues = queues;
@@ -107,7 +110,7 @@ public class RoutingService {
         PlayerSession session = createSession(player);
         ManagedServer server = ServerSelector.selectGroupServer(registry,registry.getSettings().getLoginGroupId(),excluded);
         if (server == null) {
-            message(player,"general.no-server-available",lib.getMessages().raw("value.login"));
+            message(player,"general.no-server-available",messages.raw("value.login"));
             return null;
         }
         session.prepare(server.getName(),PendingAction.LOGIN,null,null);
@@ -121,7 +124,7 @@ public class RoutingService {
         PlayerSession session = createSession(player);
         ManagedServer server = ServerSelector.selectGroupServer(registry,registry.getSettings().getLobbyGroupId(),excluded);
         if (server == null) {
-            message(player,"general.no-server-available",lib.getMessages().raw("value.lobby"));
+            message(player,"general.no-server-available",messages.raw("value.lobby"));
             return null;
         }
         session.prepare(server.getName(),PendingAction.LOBBY,null,null);
@@ -171,14 +174,14 @@ public class RoutingService {
         );
         if (result != ReconnectResult.VALID) {
             message(player,reconnectMessageKey(result));
-            lib.getPlatform().getLogger().info(lib.getMessages().get(
+            lib.getPlatform().getLogger().info(messages.get(
                     "reconnect.log.rejected",player.getName(),reconnect.getServerName(),result.name()));
             return null;
         }
         PlayerSession session = createSession(player);
         session.prepare(server.getName(),PendingAction.RECONNECT,reconnect.getGameId(),null);
         session.setPendingMatchId(reconnect.getMatchId());
-        lib.getPlatform().getLogger().info(lib.getMessages().get(
+        lib.getPlatform().getLogger().info(messages.get(
                 "reconnect.log.valid",player.getName(),server.getName(),reconnect.getMatchId()));
         return server.getServerInfo();
     }
@@ -577,7 +580,7 @@ public class RoutingService {
         if (player == null) {
             return;
         }
-        BaseComponent[] components = TextComponent.fromLegacyText(lib.getMessages().getWithPrefix(key,args));
+        BaseComponent[] components = TextComponent.fromLegacyText(messages.getWithPrefix(key,args));
         player.disconnect(components);
     }
 
@@ -641,7 +644,7 @@ public class RoutingService {
                 ? requested.getId() : registry.getSettings().getLobbyGroupId();
         ManagedServer target = ServerSelector.selectGroupServer(registry,groupId,null);
         if (target == null) {
-            message(player,"general.no-server-available",lib.getMessages().raw("value.lobby"));
+            message(player,"general.no-server-available",messages.raw("value.lobby"));
             return;
         }
         session.prepare(target.getName(),PendingAction.LOBBY,null,null);
@@ -679,7 +682,7 @@ public class RoutingService {
             session.clearPending();
         }
         String reason = error == null || error.getMessage() == null
-                ? lib.getMessages().raw("routing.unknown-connect-error") : error.getMessage();
+                ? messages.raw("routing.unknown-connect-error") : error.getMessage();
         if (action == PendingAction.GAME) {
             message(player,"routing.game-connect-failed",reason);
             connectLobby(player,target.getName(),false);
@@ -753,12 +756,12 @@ public class RoutingService {
             message.setPayload(lib.getPayloadCodec().encode(payload));
             boolean sent = lib.getMessageBus().sendToServer(server.getName(),message);
             if (!sent) {
-                lib.getPlatform().getLogger().warn(lib.getMessages().get(
+                lib.getPlatform().getLogger().warn(messages.get(
                         "reconnect.log.leave-message-failed",player.getName(),server.getName(),"SEND_FAILED"));
             }
             return sent;
         } catch (ProtocolException e) {
-            lib.getPlatform().getLogger().warn(lib.getMessages().get(
+            lib.getPlatform().getLogger().warn(messages.get(
                     "reconnect.log.leave-message-failed",player.getName(),server.getName(),e.getMessage()));
             return false;
         }
@@ -779,18 +782,18 @@ public class RoutingService {
                     ProxyProtocol.serverTarget(server.getName()));
             message.setPayload(lib.getPayloadCodec().encode(payload));
             if (!lib.getMessageBus().sendToServer(server.getName(),message)) {
-                lib.getPlatform().getLogger().warn(lib.getMessages().get(
+                lib.getPlatform().getLogger().warn(messages.get(
                         "reconnect.log.connect-notice-failed",player.getName(),server.getName(),"SEND_FAILED"));
             }
         } catch (ProtocolException e) {
-            lib.getPlatform().getLogger().warn(lib.getMessages().get(
+            lib.getPlatform().getLogger().warn(messages.get(
                     "reconnect.log.connect-notice-failed",player.getName(),server.getName(),e.getMessage()));
         }
     }
 
     private void message(ProxiedPlayer player, String key, Object... args) {
         if (player != null && player.isConnected()) {
-            player.sendMessage(lib.getMessages().getWithPrefix(key,args));
+            player.sendMessage(messages.getWithPrefix(key,args));
         }
     }
 }

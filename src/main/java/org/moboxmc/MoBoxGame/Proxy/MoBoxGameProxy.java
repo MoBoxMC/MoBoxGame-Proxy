@@ -1,10 +1,12 @@
 package org.moboxmc.MoBoxGame.Proxy;
 
 import net.md_5.bungee.api.plugin.Plugin;
+import org.moboxmc.MoBoxGame.Lib.API.LibApi;
+import org.moboxmc.MoBoxGame.Lib.Bungee.BungeeLibProvider;
 import org.moboxmc.MoBoxGame.Lib.Bungee.BungeeLogger;
-import org.moboxmc.MoBoxGame.Lib.Bungee.BungeePlatformAdapter;
 import org.moboxmc.MoBoxGame.Lib.Model.RoomReservation;
-import org.moboxmc.MoBoxGame.Lib.MoBoxGameLib;
+import org.moboxmc.MoBoxGame.Lib.Message.MessageService;
+import org.moboxmc.MoBoxGame.Lib.Message.YamlMessageService;
 import org.moboxmc.MoBoxGame.Lib.Platform.LibTask;
 import org.moboxmc.MoBoxGame.Lib.Platform.LibLogger;
 import org.moboxmc.MoBoxGame.Proxy.Command.LobbyCommand;
@@ -15,7 +17,6 @@ import org.moboxmc.MoBoxGame.Proxy.Config.ProxyConfigService;
 import org.moboxmc.MoBoxGame.Proxy.Config.ProxySettings;
 import org.moboxmc.MoBoxGame.Proxy.Listener.AuthMessageListener;
 import org.moboxmc.MoBoxGame.Proxy.Listener.ProxyListener;
-import org.moboxmc.MoBoxGame.Proxy.Network.ProxyProtocol;
 import org.moboxmc.MoBoxGame.Proxy.Network.ProxyMessageHandler;
 import org.moboxmc.MoBoxGame.Proxy.Queue.QueueManager;
 import org.moboxmc.MoBoxGame.Proxy.Reconnect.MySqlReconnectStore;
@@ -39,7 +40,8 @@ import java.util.List;
  */
 public class MoBoxGameProxy extends Plugin {
     private ProxyConfigService configService;
-    private MoBoxGameLib lib;
+    private LibApi lib;
+    private MessageService messages;
     private ProxySettings settings;
     private ServerRegistry registry;
     private MotdProbeService probeService;
@@ -67,7 +69,8 @@ public class MoBoxGameProxy extends Plugin {
 
     private void startPlugin() throws Exception {
         configService = new ProxyConfigService(getDataFolder().toPath());
-        lib = new MoBoxGameLib(new BungeePlatformAdapter(this,ProxyProtocol.SOURCE_PROXY),configService);
+        messages = new YamlMessageService(configService.getMessages());
+        lib = loadSharedLib();
         settings = loadSettings();
         registry = new ServerRegistry(getProxy(),settings);
         reservationStore = createReservationStore();
@@ -91,7 +94,7 @@ public class MoBoxGameProxy extends Plugin {
         }
         reconnectStore = createReconnectStore();
         reconnects = new ReconnectManager(reconnectStore,lib.getPlatform().getLogger(),
-                lib.getMessages(),settings.getReconnect());
+                messages,settings.getReconnect());
         try {
             List<ReconnectSession> restoredReconnects = reconnectStore.loadActive(System.currentTimeMillis());
             reconnects.restore(restoredReconnects);
@@ -100,11 +103,11 @@ public class MoBoxGameProxy extends Plugin {
             reconnects.close();
             reconnectStore = new NoopReconnectStore();
             reconnects = new ReconnectManager(reconnectStore,lib.getPlatform().getLogger(),
-                    lib.getMessages(),settings.getReconnect());
+                    messages,settings.getReconnect());
         }
         queues = new QueueManager();
         sessions = new SessionManager();
-        routing = new RoutingService(this,lib,registry,reservations,queues,sessions,reconnects);
+        routing = new RoutingService(this,lib,messages,registry,reservations,queues,sessions,reconnects);
         probeService = new MotdProbeService(this,lib,registry);
 
         ProxyMessageHandler messageHandler = new ProxyMessageHandler(this,lib,registry,routing);
@@ -115,7 +118,6 @@ public class MoBoxGameProxy extends Plugin {
         getProxy().getPluginManager().registerCommand(this,new LobbyCommand(this));
         getProxy().getPluginManager().registerCommand(this,new QueueCommand(this));
 
-        lib.start();
         probeService.start();
         startTimers();
         log().info("MoBoxGame-Proxy " + ProxyVersion.VERSION + " 已启动，服务器 "
@@ -124,6 +126,18 @@ public class MoBoxGameProxy extends Plugin {
 
     private ProxySettings loadSettings() {
         return ProxyConfigLoader.load(configService.getConfig(),configService.getServers(),configService.getGroups());
+    }
+
+    private LibApi loadSharedLib() {
+        Plugin libPlugin = getProxy().getPluginManager().getPlugin("MoBoxGame-Lib");
+        if (!(libPlugin instanceof BungeeLibProvider)) {
+            throw new IllegalStateException("未找到共享 MoBoxGame-Lib 插件");
+        }
+        LibApi shared = ((BungeeLibProvider) libPlugin).getLibApi();
+        if (shared == null) {
+            throw new IllegalStateException("MoBoxGame-Lib 尚未完成初始化");
+        }
+        return shared;
     }
 
     private ReservationStore createReservationStore() {
@@ -210,18 +224,17 @@ public class MoBoxGameProxy extends Plugin {
     }
 
     /**
-     * 重载消息与安全配置。服务器拓扑、MySQL 和协议通道变化需要重启。
+     * 重载消息与安全配置。服务器拓扑、MySQL 和重连存储变化需要重启。
      */
     public boolean reloadSafely() {
         try {
             configService.reload();
+            messages.reload();
             ProxySettings next = loadSettings();
             if (!settings.topologySignature().equals(next.topologySignature())
                     || !settings.getMysql().signature().equals(next.getMysql().signature())
-                    || !settings.getReconnect().storageSignature().equals(next.getReconnect().storageSignature())
-                    || settings.getProtocolVersion() != next.getProtocolVersion()
-                    || !settings.getChannel().equals(next.getChannel())) {
-                log().warn("服务器拓扑、MySQL 或协议配置已变化，本次重载未应用，需要重启代理");
+                    || !settings.getReconnect().storageSignature().equals(next.getReconnect().storageSignature())) {
+                log().warn("服务器拓扑、MySQL 或重连存储配置已变化，本次重载未应用，需要重启代理");
                 return false;
             }
             settings = next;
@@ -247,9 +260,6 @@ public class MoBoxGameProxy extends Plugin {
         if (probeService != null) {
             probeService.stop();
         }
-        if (lib != null) {
-            lib.stop();
-        }
         if (reservations != null) {
             reservations.close();
         }
@@ -259,8 +269,12 @@ public class MoBoxGameProxy extends Plugin {
         log().info("MoBoxGame-Proxy 已停止");
     }
 
-    public MoBoxGameLib getLib() {
+    public LibApi getLib() {
         return lib;
+    }
+
+    public MessageService getMessages() {
+        return messages;
     }
 
     public ProxySettings getSettings() {

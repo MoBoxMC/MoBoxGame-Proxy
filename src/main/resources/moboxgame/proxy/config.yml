@@ -5,12 +5,6 @@ config-version: 1
 # 是否输出更多诊断日志。
 debug: false
 
-protocol:
-  # 必须与 MoBoxGame-Lib 的协议版本保持一致。
-  version: 1
-  # 跨服插件消息通道，修改后需要重启代理。
-  channel: 'moboxgame:network'
-
 messages:
   # 玩家消息文件，必须位于插件数据目录内。
   file: 'messages.yml'

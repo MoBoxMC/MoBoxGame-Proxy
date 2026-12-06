@@ -19,17 +19,17 @@ public class LobbyCommand extends Command {
     @Override
     public void execute(CommandSender sender, String[] args) {
         if (!(sender instanceof ProxiedPlayer)) {
-            sender.sendMessage(plugin.getLib().getMessages().getWithPrefix("general.player-only"));
+            sender.sendMessage(plugin.getMessages().getWithPrefix("general.player-only"));
             return;
         }
         String permission = plugin.getSettings().getPermissionPlayer();
         if (permission != null && !permission.isEmpty() && !sender.hasPermission(permission)) {
-            sender.sendMessage(plugin.getLib().getMessages().getWithPrefix("general.no-permission"));
+            sender.sendMessage(plugin.getMessages().getWithPrefix("general.no-permission"));
             return;
         }
         ProxiedPlayer player = (ProxiedPlayer) sender;
         if (plugin.getRouting().requiresAuthentication(plugin.getSessions().get(player))) {
-            sender.sendMessage(plugin.getLib().getMessages().getWithPrefix("auth.login-required"));
+            sender.sendMessage(plugin.getMessages().getWithPrefix("auth.login-required"));
             return;
         }
         plugin.getRouting().leaveGameToLobby(player,true);

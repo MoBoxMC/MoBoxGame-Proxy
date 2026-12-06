@@ -2,7 +2,7 @@ package org.moboxmc.MoBoxGame.Proxy.Network;
 
 import net.md_5.bungee.api.connection.ProxiedPlayer;
 import net.md_5.bungee.api.plugin.Plugin;
-import org.moboxmc.MoBoxGame.Lib.MoBoxGameLib;
+import org.moboxmc.MoBoxGame.Lib.API.LibApi;
 import org.moboxmc.MoBoxGame.Lib.Protocol.MessageHandler;
 import org.moboxmc.MoBoxGame.Lib.Protocol.MessageType;
 import org.moboxmc.MoBoxGame.Lib.Protocol.NetworkMessage;
@@ -33,11 +33,11 @@ import java.util.List;
  */
 public class ProxyMessageHandler implements MessageHandler {
     private final Plugin plugin;
-    private final MoBoxGameLib lib;
+    private final LibApi lib;
     private final ServerRegistry registry;
     private final RoutingService routing;
 
-    public ProxyMessageHandler(Plugin plugin, MoBoxGameLib lib, ServerRegistry registry, RoutingService routing) {
+    public ProxyMessageHandler(Plugin plugin, LibApi lib, ServerRegistry registry, RoutingService routing) {
         this.plugin = plugin;
         this.lib = lib;
         this.registry = registry;

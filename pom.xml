@@ -31,11 +31,7 @@
             <groupId>org.moboxmc</groupId>
             <artifactId>MoBoxGame-Lib-Bungee</artifactId>
             <version>${moboxgame.lib.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>org.moboxmc</groupId>
-            <artifactId>MoBoxGame-Lib-Core</artifactId>
-            <version>${moboxgame.lib.version}</version>
+            <scope>provided</scope>
         </dependency>
         <dependency>
             <groupId>net.md-5</groupId>

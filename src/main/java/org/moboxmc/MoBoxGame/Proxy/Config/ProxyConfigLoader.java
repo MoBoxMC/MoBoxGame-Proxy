@@ -61,8 +61,6 @@ public final class ProxyConfigLoader {
         return new ProxySettings(
                 text(config,"config-version","1"),
                 config.getBoolean("debug",false),
-                config.getInt("protocol.version",1),
-                text(config,"protocol.channel","moboxgame:network"),
                 loginGroup,
                 lobbyGroup,
                 nonNegative(config.getInt("routing.startup-grace-millis",10000),"routing.startup-grace-millis"),

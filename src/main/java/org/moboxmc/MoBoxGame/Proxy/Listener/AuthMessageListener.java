@@ -6,7 +6,7 @@ import net.md_5.bungee.api.event.PluginMessageEvent;
 import net.md_5.bungee.api.plugin.Listener;
 import net.md_5.bungee.event.EventHandler;
 import net.md_5.bungee.event.EventPriority;
-import org.moboxmc.MoBoxGame.Lib.MoBoxGameLib;
+import org.moboxmc.MoBoxGame.Lib.API.LibApi;
 import org.moboxmc.MoBoxGame.Lib.Protocol.MessageType;
 import org.moboxmc.MoBoxGame.Lib.Protocol.NetworkMessage;
 import org.moboxmc.MoBoxGame.Lib.Protocol.Payload.AuthFailurePayload;
@@ -24,11 +24,11 @@ import org.moboxmc.MoBoxGame.Proxy.Server.ServerRegistry;
  * Lib MessageBus 仍会异步处理同一条消息，用于协议校验、日志和大厅保底路由。
  */
 public class AuthMessageListener implements Listener {
-    private final MoBoxGameLib lib;
+    private final LibApi lib;
     private final ServerRegistry registry;
     private final RoutingService routing;
 
-    public AuthMessageListener(MoBoxGameLib lib, ServerRegistry registry, RoutingService routing) {
+    public AuthMessageListener(LibApi lib, ServerRegistry registry, RoutingService routing) {
         this.lib = lib;
         this.registry = registry;
         this.routing = routing;

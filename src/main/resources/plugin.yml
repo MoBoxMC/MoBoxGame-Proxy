@@ -3,6 +3,7 @@ main: org.moboxmc.MoBoxGame.Proxy.MoBoxGameProxy
 version: 0.1.0-SNAPSHOT
 author: MoBoxMC
 description: MoBoxGame BungeeCord routing, queue and reservation plugin
+depends: [MoBoxGame-Lib]
 
 permissions:
   moboxgame.proxy.admin:

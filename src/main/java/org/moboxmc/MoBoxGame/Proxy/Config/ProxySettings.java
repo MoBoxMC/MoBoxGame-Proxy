@@ -14,8 +14,6 @@ import java.util.Map;
 public final class ProxySettings {
     private final String configVersion;
     private final boolean debug;
-    private final int protocolVersion;
-    private final String channel;
     private final String loginGroupId;
     private final String lobbyGroupId;
     private final long startupGraceMillis;
@@ -49,8 +47,8 @@ public final class ProxySettings {
     private final Map<String,ServerGroup> groups;
     private final Map<String,ServerDefinition> servers;
 
-    public ProxySettings(String configVersion, boolean debug, int protocolVersion, String channel,
-                         String loginGroupId, String lobbyGroupId, long startupGraceMillis,
+    public ProxySettings(String configVersion, boolean debug, String loginGroupId,
+                         String lobbyGroupId, long startupGraceMillis,
                          boolean allowUnprobedServers, boolean blockUnmanagedServers,
                          long fallbackDelayMillis, int connectTimeoutMillis, boolean connectRetry,
                          boolean requireAuthentication, long authLobbyRouteGraceMillis,
@@ -66,8 +64,6 @@ public final class ProxySettings {
                          Map<String,ServerGroup> groups, Map<String,ServerDefinition> servers) {
         this.configVersion = configVersion;
         this.debug = debug;
-        this.protocolVersion = protocolVersion;
-        this.channel = channel;
         this.loginGroupId = loginGroupId;
         this.lobbyGroupId = lobbyGroupId;
         this.startupGraceMillis = startupGraceMillis;
@@ -104,8 +100,6 @@ public final class ProxySettings {
 
     public String getConfigVersion() { return configVersion; }
     public boolean isDebug() { return debug; }
-    public int getProtocolVersion() { return protocolVersion; }
-    public String getChannel() { return channel; }
     public String getLoginGroupId() { return loginGroupId; }
     public String getLobbyGroupId() { return lobbyGroupId; }
     public long getStartupGraceMillis() { return startupGraceMillis; }

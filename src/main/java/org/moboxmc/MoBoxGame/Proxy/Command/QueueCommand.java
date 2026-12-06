@@ -49,18 +49,18 @@ public class QueueCommand extends Command {
             line(sender,"command.queue-header",entry.getGameId());
             line(sender,"command.queue-line",plugin.getQueues().position(player.getUniqueId()),
                     player.getName(),entry.isVip()
-                            ? plugin.getLib().getMessages().raw("value.vip")
-                            : plugin.getLib().getMessages().raw("value.normal"));
+                            ? plugin.getMessages().raw("value.vip")
+                            : plugin.getMessages().raw("value.normal"));
         } else {
             reply(sender,"command.unknown-subcommand",sub);
         }
     }
 
     private void reply(CommandSender sender, String key, Object... args) {
-        sender.sendMessage(plugin.getLib().getMessages().getWithPrefix(key,args));
+        sender.sendMessage(plugin.getMessages().getWithPrefix(key,args));
     }
 
     private void line(CommandSender sender, String key, Object... args) {
-        sender.sendMessage(plugin.getLib().getMessages().get(key,args));
+        sender.sendMessage(plugin.getMessages().get(key,args));
     }
 }
