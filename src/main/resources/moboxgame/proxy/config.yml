@@ -1,0 +1,127 @@
+# MoBoxGame-Proxy 主配置
+# 配置版本用于后续迁移识别，不参与业务判断。
+config-version: 1
+
+# 是否输出更多诊断日志。
+debug: false
+
+protocol:
+  # 必须与 MoBoxGame-Lib 的协议版本保持一致。
+  version: 1
+  # 跨服插件消息通道，修改后需要重启代理。
+  channel: 'moboxgame:network'
+
+messages:
+  # 玩家消息文件，必须位于插件数据目录内。
+  file: 'messages.yml'
+
+network:
+  # 登录服、大厅服和游戏房的实际地址与端口。
+  servers-file: 'servers.yml'
+  # 服务器组类型、游戏 ID 和组级策略。
+  groups-file: 'groups.yml'
+
+probe:
+  # 全量 MOTD 探测间隔，单位毫秒。
+  interval-millis: 2000
+  # 单台服务器单次探测超时，单位毫秒。
+  timeout-millis: 1500
+  # 连续失败达到该次数后标记为不可用。
+  failure-threshold: 3
+  # 连续成功达到该次数后恢复可用。第一版收到一次成功即清零失败次数。
+  recovery-threshold: 1
+  # ping 结果缺少最大人数时使用的默认值。
+  default-max-players: 100
+
+routing:
+  # 玩家首次进入代理时使用的登录服组。
+  login-group: 'login'
+  # 登录成功、使用 /lobby 或游戏结束后使用的大厅服组。
+  lobby-group: 'lobby'
+  # 代理启动后允许尚未完成首次探测的服务器参与选择的宽限时间。
+  startup-grace-millis: 10000
+  # 是否允许从未探测成功的服务器参与选择。生产环境建议保持 false。
+  allow-unprobed-servers: false
+  # 是否阻止玩家绕过路由插件前往未纳管的 Bungee 服务器。
+  block-unmanaged-servers: true
+  # 服务器断开后的回退检查延迟，单位毫秒。
+  fallback-delay-millis: 750
+  # 玩家连接后端的单次超时，单位毫秒。
+  connect-timeout-millis: 5000
+  # 连接失败时是否由 Bungee 自动重试。路由插件自身会执行回退。
+  connect-retry: false
+
+auth:
+  # true 时，只有认证成功的玩家才能离开登录服组。
+  # 尚未部署 MoBoxGame-Auth 时，可临时改为 false 进行路由联调。
+  require-authentication: true
+  # Auth 自己发起大厅连接时，Proxy 等待该连接完成的时间，超时后由 Proxy 补发大厅路由。
+  lobby-route-grace-millis: 6000
+  # 允许发送 AUTH_SUCCESS/AUTH_FAILURE 的服务端名称。
+  # 留空表示自动信任所有 LOGIN 类型服务器组中的服务器。
+  trusted-servers: []
+  # 允许使用的 Auth 消息 source 标识，必须与 MoBoxGame-Auth 的 identity.server-id 一致。
+  # 留空表示只要求 source 非空。
+  trusted-proxy-ids:
+    - 'auth-proxy'
+
+queue:
+  # 队列调度间隔，单位毫秒。
+  interval-millis: 1000
+  # 大厅界面估算等待时间时使用的单房等待基准，单位毫秒。
+  estimated-room-wait-millis: 30000
+
+reservation:
+  # 内存预约有效期，也是预约表短记录的有效期，单位毫秒。
+  timeout-millis: 30000
+  # 过期预约清理间隔，单位毫秒。
+  cleanup-interval-millis: 1000
+  # 已完成/失败预约记录在 MySQL 中保留的时间，单位毫秒。
+  mysql-retain-millis: 600000
+
+reconnect:
+  # 是否允许游戏服非主动断线后的短周期重连。
+  enabled: true
+  # 重连会话有效期，单位毫秒。默认 5 分钟。
+  ttl-millis: 300000
+  # 过期重连会话清理间隔，单位毫秒。
+  cleanup-interval-millis: 5000
+  # MySQL 重连会话表名，仅在 mysql.enabled=true 时持久化。
+  table-name: 'mg_reconnect_session'
+  # 允许重连的服务器比赛状态，必须与 MOTD matchId 同时匹配。
+  allowed-states:
+    - 'WAITING'
+    - 'COUNTDOWN'
+    - 'RUNNING'
+
+mysql:
+  # 开启后把内存预约同步到短预约表，用于单代理异常重启后的恢复与多代理冲突兜底。
+  # 关闭时只使用内存预约，代理重启会清空预约。
+  enabled: false
+  host: '127.0.0.1'
+  port: 3306
+  database: 'moboxgame'
+  username: 'moboxgame'
+  password: 'CHANGE_ME'
+  # JDBC 驱动名称，插件已内置 MySQL Connector/J。
+  driver: 'com.mysql.cj.jdbc.Driver'
+  # 表前缀只允许字母、数字和下划线。
+  table-prefix: 'mg_'
+  # JDBC 连接超时，单位毫秒。
+  connect-timeout-millis: 3000
+  # 是否自动创建短预约表。
+  create-table: true
+  # JDBC URL 额外参数，留空时使用插件内置安全默认值。
+  properties: 'useSSL=false&allowPublicKeyRetrieval=true&characterEncoding=utf8&serverTimezone=UTC'
+
+maintenance:
+  # 启动时是否进入全局维护模式；也可以在运行时通过 /moboxproxy maintenance 切换。
+  enabled: false
+  # 是否允许拥有 moboxgame.proxy.admin 的玩家绕过全局维护模式。
+  allow-admin-bypass: true
+
+permissions:
+  admin: 'moboxgame.proxy.admin'
+  player: 'moboxgame.proxy.use'
+  vip: 'moboxgame.vip.priority'
+  join-full: 'moboxgame.vip.joinfull'

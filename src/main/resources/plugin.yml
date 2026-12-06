@@ -5,9 +5,9 @@ author: MoBoxMC
 description: MoBoxGame BungeeCord routing, queue and reservation plugin
 
 permissions:
-  moboxproxy.admin:
+  moboxgame.proxy.admin:
     default: op
     description: MoBoxGame-Proxy 管理命令
-  moboxproxy.player:
+  moboxgame.proxy.use:
     default: true
     description: MoBoxGame-Proxy 玩家命令

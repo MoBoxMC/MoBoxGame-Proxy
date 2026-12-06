@@ -7,6 +7,7 @@ MoBoxGame BungeeCord 路由、MOTD 探测、排队、预约与回退插件。
 - `LOGIN` / `LOBBY` / `GAME` 服务器组配置与负载均衡。
 - 异步 ping 与 Lib MOTD 机器行解析。
 - VIP 优先队列、内存预约和可选 MySQL 短预约兜底。
+- 游戏断线重连会话、MOTD `matchId` 校验和主动离开协议。
 - 登录服、大厅服、游戏房传送及失败回退。
 - 全局维护、服务器手动状态、房间关闭和管理命令。
 - 不使用 Redis。
