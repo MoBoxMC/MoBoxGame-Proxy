@@ -35,3 +35,9 @@ target/MoBoxGame-Proxy-0.1.0-SNAPSHOT.jar
 - BungeeCord API 锁定 `1.16-R0.4`。
 - 配置与玩家消息使用中文注释。
 - 所有服务器地址、端口、组名、消息和超时值均从配置读取。
+
+## GitHub Actions 自动构建
+
+- push / pull request：自动执行 Maven 构建和测试。
+- 推送 * 标签：自动构建并创建 GitHub Release，附加 JAR 和 SHA256SUMS.txt。
+
