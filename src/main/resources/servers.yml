@@ -1,0 +1,47 @@
+# MoBoxGame-Proxy 服务器列表
+#
+# group 必须与 groups.yml 中定义的组 ID 完全一致。
+# 服务器名会作为 BungeeCord 的 ServerInfo 名称使用。
+servers:
+  login-01:
+    display-name: '登录服 01'
+    address: '127.0.0.1'
+    port: 25601
+    group: 'login'
+    enabled: true
+  login-02:
+    display-name: '登录服 02'
+    address: '127.0.0.1'
+    port: 25602
+    group: 'login'
+    enabled: false
+  lobby-01:
+    display-name: '大厅服 01'
+    address: '127.0.0.1'
+    port: 25701
+    group: 'lobby'
+    enabled: true
+  lobby-02:
+    display-name: '大厅服 02'
+    address: '127.0.0.1'
+    port: 25702
+    group: 'lobby'
+    enabled: false
+  hunter-01:
+    display-name: '猎人游戏 01'
+    address: '127.0.0.1'
+    port: 30101
+    group: 'hunter'
+    enabled: true
+  deathswap-01:
+    display-name: '死亡交换 01'
+    address: '127.0.0.1'
+    port: 30201
+    group: 'deathswap'
+    enabled: true
+  bedwars-01:
+    display-name: 'BedWars 01'
+    address: '127.0.0.1'
+    port: 30301
+    group: 'bedwars'
+    enabled: true

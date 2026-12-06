@@ -1,0 +1,43 @@
+# MoBoxGame-Proxy 服务器组配置
+#
+# 服务器加入哪个组由 servers.yml 的 group 字段决定。
+# type 取值：LOGIN、LOBBY、GAME。
+groups:
+  login:
+    display-name: '登录服组'
+    type: 'LOGIN'
+    # 登录服不可用时，认证成功的玩家回退到的组；留空表示不回退。
+    fallback-group: 'lobby'
+    queue-enabled: false
+    vip-priority: false
+  lobby:
+    display-name: '大厅服组'
+    type: 'LOBBY'
+    fallback-group: 'lobby'
+    queue-enabled: false
+    vip-priority: false
+  hunter:
+    display-name: '猎人游戏'
+    type: 'GAME'
+    # GAME 组必须配置 game-id，供 /moboxproxy join hunter 等命令路由。
+    game-id: 'hunter'
+    # 房间不可用或满员时是否进入排队。
+    queue-enabled: true
+    # 是否启用 VIP 优先队列。
+    vip-priority: true
+    # 持有该权限的玩家可以尝试绕过满员限制；后端仍会做最终容量校验。
+    full-join-permission: 'moboxgame.vip.joinfull'
+  deathswap:
+    display-name: '死亡交换'
+    type: 'GAME'
+    game-id: 'deathswap'
+    queue-enabled: true
+    vip-priority: true
+    full-join-permission: 'moboxgame.vip.joinfull'
+  bedwars:
+    display-name: 'BedWars'
+    type: 'GAME'
+    game-id: 'bedwars'
+    queue-enabled: true
+    vip-priority: true
+    full-join-permission: 'moboxgame.vip.joinfull'

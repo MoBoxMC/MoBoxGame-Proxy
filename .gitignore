@@ -2,6 +2,7 @@
 target/
 build/
 out/
+.mvn-repo/
 *.class
 *.jar
 *.war

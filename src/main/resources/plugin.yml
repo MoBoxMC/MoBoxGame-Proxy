@@ -1,0 +1,13 @@
+name: MoBoxGame-Proxy
+main: org.moboxmc.MoBoxGame.Proxy.MoBoxGameProxy
+version: 0.1.0-SNAPSHOT
+author: MoBoxMC
+description: MoBoxGame BungeeCord routing, queue and reservation plugin
+
+permissions:
+  moboxproxy.admin:
+    default: op
+    description: MoBoxGame-Proxy 管理命令
+  moboxproxy.player:
+    default: true
+    description: MoBoxGame-Proxy 玩家命令
