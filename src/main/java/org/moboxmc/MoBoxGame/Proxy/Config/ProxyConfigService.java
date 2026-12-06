@@ -5,8 +5,6 @@ import org.moboxmc.MoBoxGame.Lib.Config.ConfigException;
 import org.moboxmc.MoBoxGame.Lib.Config.ConfigService;
 import org.moboxmc.MoBoxGame.Lib.Config.ConfigTemplate;
 import org.moboxmc.MoBoxGame.Lib.Config.YamlConfig;
-import org.yaml.snakeyaml.Yaml;
-import org.yaml.snakeyaml.constructor.SafeConstructor;
 
 import java.nio.file.Path;
 
@@ -20,7 +18,6 @@ public class ProxyConfigService implements ConfigService {
     private static final String GROUPS_RESOURCE = "moboxgame/proxy/groups.yml";
 
     private final Path dataDirectory;
-    private final Yaml yaml;
     private YamlConfig config;
     private YamlConfig messages;
     private YamlConfig servers;
@@ -34,10 +31,9 @@ public class ProxyConfigService implements ConfigService {
             throw new ConfigException("数据目录不能为空");
         }
         this.dataDirectory = dataDirectory.toAbsolutePath().normalize();
-        this.yaml = new Yaml(new SafeConstructor());
         Path configPath = this.dataDirectory.resolve("config.yml");
         ConfigTemplate.copyIfMissing(configPath,CONFIG_RESOURCE);
-        this.config = new YamlConfig(configPath,this.yaml);
+        this.config = new YamlConfig(configPath);
         loadAllFiles();
     }
 
@@ -51,9 +47,9 @@ public class ProxyConfigService implements ConfigService {
         ConfigTemplate.copyIfMissing(messagesPath,MESSAGES_RESOURCE);
         ConfigTemplate.copyIfMissing(serversPath,SERVERS_RESOURCE);
         ConfigTemplate.copyIfMissing(groupsPath,GROUPS_RESOURCE);
-        this.messages = new YamlConfig(messagesPath,yaml);
-        this.servers = new YamlConfig(serversPath,yaml);
-        this.groups = new YamlConfig(groupsPath,yaml);
+        this.messages = new YamlConfig(messagesPath);
+        this.servers = new YamlConfig(serversPath);
+        this.groups = new YamlConfig(groupsPath);
     }
 
     private Path resolve(String fileName, String defaultName) {
@@ -100,21 +96,21 @@ public class ProxyConfigService implements ConfigService {
         if (!newMessages.equals(messagesPath)) {
             ConfigTemplate.copyIfMissing(newMessages,MESSAGES_RESOURCE);
             messagesPath = newMessages;
-            messages = new YamlConfig(newMessages,yaml);
+            messages = new YamlConfig(newMessages);
         } else {
             messages.reload();
         }
         if (!newServers.equals(serversPath)) {
             ConfigTemplate.copyIfMissing(newServers,SERVERS_RESOURCE);
             serversPath = newServers;
-            servers = new YamlConfig(newServers,yaml);
+            servers = new YamlConfig(newServers);
         } else {
             servers.reload();
         }
         if (!newGroups.equals(groupsPath)) {
             ConfigTemplate.copyIfMissing(newGroups,GROUPS_RESOURCE);
             groupsPath = newGroups;
-            groups = new YamlConfig(newGroups,yaml);
+            groups = new YamlConfig(newGroups);
         } else {
             groups.reload();
         }

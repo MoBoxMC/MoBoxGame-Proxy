@@ -37,4 +37,8 @@ $sharedLibEntries = @($entries | Where-Object { $_ -like 'org/moboxmc/MoBoxGame/
 if ($sharedLibEntries.Count -gt 0) {
     throw "Proxy JAR 不应包含共享 Lib 类：$($sharedLibEntries[0])"
 }
+$snakeYamlEntries = @($entries | Where-Object { $_ -like 'org/yaml/snakeyaml/*' })
+if ($snakeYamlEntries.Count -gt 0) {
+    throw "Proxy JAR 不应包含 SnakeYAML 类：$($snakeYamlEntries[0])"
+}
 Write-Host "构建完成：$output"

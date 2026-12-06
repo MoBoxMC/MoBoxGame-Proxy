@@ -45,6 +45,10 @@ jobs:
             echo 'Proxy JAR must not embed shared Lib classes'
             exit 1
           fi
+          if jar tf "$ARTIFACT" | grep -q '^org/yaml/snakeyaml/'; then
+            echo 'Proxy JAR must not embed SnakeYAML classes'
+            exit 1
+          fi
       - name: Create checksums
         run: |
           sha256sum target/MoBoxGame-Proxy-*.jar > SHA256SUMS.txt

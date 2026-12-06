@@ -1,13 +1,8 @@
 package org.moboxmc.MoBoxGame.Proxy.Config;
 
 import org.junit.Test;
-import org.moboxmc.MoBoxGame.Lib.Config.Config;
-import org.moboxmc.MoBoxGame.Lib.Config.MapConfig;
-import org.yaml.snakeyaml.Yaml;
-import org.yaml.snakeyaml.constructor.SafeConstructor;
-
-import java.io.InputStream;
-import java.util.Map;
+import org.junit.Rule;
+import org.junit.rules.TemporaryFolder;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -15,12 +10,16 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 public class ProxyConfigLoaderTest {
+    @Rule
+    public TemporaryFolder temporaryFolder = new TemporaryFolder();
+
     @Test
     public void bundledTemplatesProduceValidSettings() throws Exception {
+        ProxyConfigService service = new ProxyConfigService(temporaryFolder.newFolder().toPath());
         ProxySettings settings = ProxyConfigLoader.load(
-                resource("config.yml"),
-                resource("servers.yml"),
-                resource("groups.yml")
+                service.getConfig(),
+                service.getServers(),
+                service.getGroups()
         );
         assertEquals("login",settings.getLoginGroupId());
         assertEquals("lobby",settings.getLobbyGroupId());
@@ -37,18 +36,4 @@ public class ProxyConfigLoaderTest {
         assertEquals("mg_reconnect_session",settings.getReconnect().getTableName());
     }
 
-    @SuppressWarnings("unchecked")
-    private Config resource(String name) throws Exception {
-        InputStream input = getClass().getClassLoader().getResourceAsStream("moboxgame/proxy/" + name);
-        if (input == null) {
-            throw new IllegalStateException("missing resource " + name);
-        }
-        try {
-            Yaml yaml = new Yaml(new SafeConstructor());
-            Object value = yaml.load(input);
-            return new MapConfig((Map<String,Object>) value);
-        } finally {
-            input.close();
-        }
-    }
 }
