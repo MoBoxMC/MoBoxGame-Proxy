@@ -1,47 +1,180 @@
 # MoBoxGame-Proxy
 
-MoBoxGame BungeeCord 路由、MOTD 探测、排队、预约与回退插件。
+MoBoxGame-Proxy 是 MoBoxGame 网络的 BungeeCord 路由插件，负责登录服、大厅服和游戏房间的分配、MOTD 状态探测、队列、预约、传送、失败回退及短周期断线重连。
 
-## 功能
+插件支持 `LOGIN`、`LOBBY`、`GAME` 三类服务器组；游戏房间按 MOTD 状态和容量选择，玩家断线后可在有效期内回到原比赛。所有服务器地址、端口、组名、提示文本和超时值均通过配置文件维护，不使用 Redis。
 
-- `LOGIN` / `LOBBY` / `GAME` 服务器组配置与负载均衡。
-- 异步 ping 与 Lib MOTD 机器行解析。
-- VIP 优先队列、内存预约和可选 MySQL 短预约兜底。
-- 游戏断线重连会话、MOTD `matchId` 校验和主动离开协议。
-- 登录服、大厅服、游戏房传送及失败回退。
-- 全局维护、服务器手动状态、房间关闭和管理命令。
+## 安装/部署
+
+1. 在 BungeeCord 代理的 `plugins/` 目录中同时安装：
+   - `MoBoxGame-Lib-Bungee-*.jar`
+   - `MoBoxGame-Proxy-*.jar`
+2. 启动一次代理，首次启动会生成默认配置文件。
+3. 编辑 `plugins/MoBoxGame-Proxy/servers.yml`，填写登录服、大厅服和游戏服名称、地址、端口及所属组。
+4. 编辑 `plugins/MoBoxGame-Proxy/groups.yml`，确认 `LOGIN`、`LOBBY`、`GAME` 组类型、`game-id` 和组级策略。
+5. 编辑 `plugins/MoBoxGame-Proxy/config.yml`，根据部署情况设置认证、探测、队列、预约、重连和 MySQL。
+6. 重启 BungeeCord，或执行 `/moboxproxy reload` 重载安全配置。
+7. 如启用 MySQL，请先准备数据库账号并允许插件自动创建所需短表。
+
+注意：
+
+- 登录状态限制依赖 MoBoxGame-Auth。未部署 Auth 时，可将 `auth.require-authentication` 临时设为 `false` 进行路由联调。
+- 后端服务器需要发布 MoBoxGame-Lib 标准的 MOTD 状态机器行，游戏房还需要报告当前 `matchId`。
+- 同一个代理只应安装一份共享 `MoBoxGame-Lib-Bungee`，不要重复放置多个 Lib JAR。
+
+## 配置文件
+
+配置文件位于 `plugins/MoBoxGame-Proxy/`：
+
+| 文件 | 用途 |
+|---|---|
+| `config.yml` | 探测、路由、认证、队列、预约、重连、MySQL、维护模式及权限节点 |
+| `servers.yml` | 服务器名称、显示名称、地址、端口、所属组和启用状态 |
+| `groups.yml` | 服务器组类型、游戏 ID、队列开关、VIP 优先级和满房权限 |
+| `messages.yml` | 玩家提示、命令提示、重连提示和日志文本 |
+
+常用配置说明：
+
+- `routing.login-group`：玩家首次进入代理使用的登录服组。
+- `routing.lobby-group`：登录成功、返回大厅及游戏结束后使用的大厅服组。
+- `probe.interval-millis` / `probe.timeout-millis`：MOTD 探测周期与单次超时。
+- `probe.failure-threshold`：连续失败多少次后标记服务器不可用。
+- `queue.interval-millis`：队列调度周期。
+- `reservation.timeout-millis`：房间预约有效期。
+- `reconnect.ttl-millis`：断线重连会话有效期。
+- `reconnect.allowed-states`：允许重连的比赛状态，默认 `WAITING`、`COUNTDOWN`、`RUNNING`。
+- `maintenance.enabled`：启动时是否进入全局维护模式。
+- `mysql.enabled`：是否启用 MySQL 短预约和重连会话持久化。
+
+修改服务器列表、服务器组或 MySQL 连接配置后需要重启代理；普通消息和安全超时可通过 `/moboxproxy reload` 重载。
+
+## 命令表
+
+### `/moboxproxy`
+
+别名：`/mbp`、`/mbproxy`
+
+| 命令 | 说明 | 权限 |
+|---|---|---|
+| `/moboxproxy help` | 查看可用命令 | 无 |
+| `/moboxproxy status` | 查看代理状态、在线人数、服务器数和预约数 | `moboxgame.proxy.admin` |
+| `/moboxproxy groups` | 查看服务器组、类型和健康服务器数量 | `moboxgame.proxy.admin` |
+| `/moboxproxy rooms [游戏]` | 查看全部房间或指定游戏房间状态 | `moboxgame.proxy.admin` |
+| `/moboxproxy queue [游戏]` | 查看全部队列、指定游戏队列或个人队列状态 | `moboxgame.proxy.use` |
+| `/moboxproxy join <游戏>` | 进入指定游戏；无可用房间时进入队列 | `moboxgame.proxy.use` |
+| `/moboxproxy leave` | 离开当前游戏队列 | `moboxgame.proxy.use` |
+| `/moboxproxy lobby` | 返回大厅，并禁止当前游戏误重连 | `moboxgame.proxy.use` |
+| `/moboxproxy send <玩家> <服务器>` | 将在线玩家发送到指定纳管服务器 | `moboxgame.proxy.admin` |
+| `/moboxproxy maintenance on` | 开启全局维护模式 | `moboxgame.proxy.admin` |
+| `/moboxproxy maintenance off` | 关闭全局维护模式 | `moboxgame.proxy.admin` |
+| `/moboxproxy maintenance status` | 查看维护模式状态 | `moboxgame.proxy.admin` |
+| `/moboxproxy server <服务器> auto` | 恢复服务器自动探测状态 | `moboxgame.proxy.admin` |
+| `/moboxproxy server <服务器> online` | 手动标记服务器在线 | `moboxgame.proxy.admin` |
+| `/moboxproxy server <服务器> offline` | 手动标记服务器离线 | `moboxgame.proxy.admin` |
+| `/moboxproxy server <服务器> drain` | 排空服务器，不再接受新玩家 | `moboxgame.proxy.admin` |
+| `/moboxproxy room <服务器> close` | 关闭房间新玩家进入 | `moboxgame.proxy.admin` |
+| `/moboxproxy room <服务器> open` | 重新开放房间 | `moboxgame.proxy.admin` |
+| `/moboxproxy reload` | 重载安全配置和消息 | `moboxgame.proxy.admin` |
+
+### `/queue`
+
+| 命令 | 说明 | 权限 |
+|---|---|---|
+| `/queue` | 查看个人排队状态 | `moboxgame.proxy.use` |
+| `/queue status` | 查看个人排队状态 | `moboxgame.proxy.use` |
+| `/queue join <游戏>` | 加入指定游戏队列 | `moboxgame.proxy.use` |
+| `/queue leave` | 离开当前游戏队列 | `moboxgame.proxy.use` |
+
+### `/lobby` 与 `/hub`
+
+| 命令 | 说明 | 权限 |
+|---|---|---|
+| `/lobby` | 返回大厅；在游戏服执行时先通知游戏服主动离开 | `moboxgame.proxy.use` |
+| `/hub` | `/lobby` 的别名 | `moboxgame.proxy.use` |
+
+## 权限表
+
+| 权限节点 | 默认 | 说明 |
+|---|---|---|
+| `moboxgame.proxy.admin` | OP | 使用 `/moboxproxy` 管理子命令、维护模式、服务器状态、房间开关和重载 |
+| `moboxgame.proxy.use` | 所有玩家 | 使用玩家路由、队列和返回大厅命令 |
+| `moboxgame.vip.priority` | 未授予 | 启用 VIP 队列优先级；仍需游戏组开启 `vip-priority` |
+| `moboxgame.vip.joinfull` | 未授予 | 满房时允许尝试加入；最终容量由后端服务器确认 |
+
+权限节点可以在 `config.yml` 和 `groups.yml` 中调整。权限由 LuckPerms 等 BungeeCord 权限插件提供。
+
+## 负载均衡、排队与重连
+
+### 负载均衡
+
+- `LOGIN` 和 `LOBBY` 服务器按健康状态、利用率和探测延迟综合选择。
+- `GAME` 房间必须处于可加入状态，并且在线人数与预约人数未超过最大人数。
+- 连续探测失败达到阈值后，服务器会被标记为不可用。
+- 管理员可通过 `server` 和 `room` 子命令临时覆盖自动状态。
+- 当前服务器不可用时，代理会尝试切换到同类服务器；没有可用服务器时会提示玩家。
+
+### 排队
+
+- 执行 `/moboxproxy join <游戏>` 或 `/queue join <游戏>` 后，代理优先寻找可用房间。
+- 没有可用房间或房间满员时，玩家进入该游戏队列。
+- VIP 玩家使用 `moboxgame.vip.priority` 权限进入优先队列。
+- 持有 `moboxgame.vip.joinfull` 的玩家可以尝试满房进入，但后端仍会做最终校验。
+- 队列由代理周期调度；成功预约后立即尝试传送。
+- 玩家掉线、主动离开或代理重启会清理对应队列状态。
+
+### 断线重连
+
+- 玩家在游戏服异常断线时，代理记录原服务器、游戏、`matchId` 和断线时间。
+- 玩家重新登录并通过 Auth 后，代理读取原游戏服最新 MOTD。
+- 只有服务器仍在线、比赛状态为允许状态，并且 MOTD 中的 `matchId` 与原会话完全一致时才会恢复原游戏。
+- 过期、比赛变化、服务器离线或状态不允许时，会清理会话并进入大厅。
+- 在游戏服执行 `/lobby` 或 `/hub` 视为主动离开，代理会通知游戏服禁止建立重连会话。
+- 正常游戏结束、主动返回大厅、被代理踢出或切换服务器不会触发误重连。
+
+## 兼容性
+
+- 适用于兼容 BungeeCord 插件接口的代理服务端。
+- 兼容 Java 8 及以上运行环境；较新的 BungeeCord 版本按自身要求使用 JDK 17 或更高版本。
+- 登录服、大厅服和游戏服可使用不同 Minecraft 版本，客户端协议兼容由 ViaVersion / ViaBackwards 负责。
+- 后端需要提供 MoBoxGame-Lib 标准 MOTD 状态；游戏房需要提供可选的 `matchId`。
+- 登录状态与权限由 MoBoxGame-Auth 和 LuckPerms 协同维护。
+- MySQL 可选；关闭时预约和重连会话仅保存在内存中。
 - 不使用 Redis。
 
-## 构建
+## 常见问题
 
-```powershell
-.\build.ps1
-```
+**玩家一直停在登录服**
 
-构建使用共享工作区 Maven 仓库 `..\.m2repo`，输出：
+确认 MoBoxGame-Auth 已安装并发送认证成功消息；检查 `auth.require-authentication`、`auth.trusted-servers` 和 `auth.trusted-proxy-ids`。
 
-```text
-target/MoBoxGame-Proxy-0.1.0-SNAPSHOT.jar
-```
+**大厅或登录服无法分配**
 
-## 文档
+检查 `servers.yml` 中的地址、端口和组名，确认对应服务器正在监听且 MOTD 探测成功。
 
-- 总体规划：`../Plan/总体开发规划.md`
-- 本插件开发文档：`../Plan/MoBoxGame-Proxy-开发文档.md`
-- Maven 依赖：`MoBoxGame-Lib-Bungee` 0.1.0-SNAPSHOT（provided）
-- 运行依赖：共享插件 `MoBoxGame-Lib`（与 Proxy 一起放在代理 `plugins/`）
+**游戏房一直不可加入**
 
-Proxy JAR 不包含 `org/moboxmc/MoBoxGame/Lib/**`，启动时通过 `BungeeLibProvider` 获取共享 `LibApi`。
+确认游戏房 MOTD 状态为 `IDLE` 或 `WAITING`，游戏 ID 与 `groups.yml` 一致，且在线人数加预约人数未超过最大人数。
 
-## 开发约定
+**玩家没有进入 VIP 队列**
 
-- 代码风格保持 Java 8，classfile 目标 52。
-- BungeeCord API 锁定 `1.16-R0.4`。
-- 配置与玩家消息使用中文注释。
-- 所有服务器地址、端口、组名、消息和超时值均从配置读取。
+确认游戏组开启 `vip-priority`，并确认玩家拥有 `moboxgame.vip.priority`。
 
-## GitHub Actions 自动构建
+**玩家断线后没有回到原游戏**
 
-- push / pull request：自动执行 Maven 构建和测试。
-- 推送 `v*` 标签：自动构建并创建 GitHub Release，附加 JAR 和 SHA256SUMS.txt。
+检查重连会话是否过期、原服务器是否在线、比赛状态是否允许，以及 MOTD `matchId` 是否仍与断线时完全一致。
 
+**主动返回大厅后仍尝试重连**
+
+确认 `/lobby`、`/hub` 和游戏结束流程都通过代理返回大厅，并检查游戏服是否正确处理主动离开通知。
+
+**玩家不能直接跳转某台服务器**
+
+代理默认阻止直接前往未纳管服务器和直接进入游戏房。请通过大厅菜单、`/moboxproxy join` 或管理员 `send` 命令路由。
+
+**修改配置后部分内容没有生效**
+
+服务器列表、服务器组、MySQL 和重连表名变化需要重启代理；消息和多数安全超时可以使用 `/moboxproxy reload`。
+
+**启动出现 Lib 类冲突**
+
+确保代理 `plugins/` 中只保留一份共享 `MoBoxGame-Lib-Bungee`，不要同时安装重复的 Lib 包。
