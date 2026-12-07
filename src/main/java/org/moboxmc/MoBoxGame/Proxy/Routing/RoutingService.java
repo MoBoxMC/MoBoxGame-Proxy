@@ -707,6 +707,15 @@ public class RoutingService {
         if (session != null && session.expects(target.getName())) {
             session.clearPending();
         }
+        if (session != null && (action == PendingAction.LOBBY || action == PendingAction.LOGIN)) {
+            long now = System.currentTimeMillis();
+            if (!session.canAttemptFallback(now,registry.getSettings().getFallbackCooldownMillis(),
+                    registry.getSettings().getFallbackMaxAttempts())) {
+                message(player,"routing.fallback-cooldown");
+                return;
+            }
+            session.recordFallback(now,target.getName());
+        }
         String reason = error == null || error.getMessage() == null
                 ? messages.raw("routing.unknown-connect-error") : error.getMessage();
         if (action == PendingAction.GAME) {
