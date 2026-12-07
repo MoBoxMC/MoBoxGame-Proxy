@@ -108,12 +108,14 @@ public class RoutingService {
 
     public ServerInfo prepareLogin(ProxiedPlayer player, String excluded, boolean announce) {
         PlayerSession session = createSession(player);
-        ManagedServer server = ServerSelector.selectGroupServer(registry,registry.getSettings().getLoginGroupId(),excluded);
+        String startGroupId = registry.getSettings().getLoginGroupId();
+        ManagedServer server = selectFallbackTarget(player,session,startGroupId,excluded,false);
         if (server == null) {
-            message(player,"general.no-server-available",messages.raw("value.login"));
             return null;
         }
-        session.prepare(server.getName(),PendingAction.LOGIN,null,null);
+        PendingAction action = server.getGroupId().equalsIgnoreCase(startGroupId)
+                ? PendingAction.LOGIN : PendingAction.FALLBACK;
+        session.prepare(server.getName(),action,null,null);
         if (announce) {
             message(player,"routing.login-connecting");
         }
@@ -122,12 +124,14 @@ public class RoutingService {
 
     public ServerInfo prepareLobby(ProxiedPlayer player, String excluded, boolean announce) {
         PlayerSession session = createSession(player);
-        ManagedServer server = ServerSelector.selectGroupServer(registry,registry.getSettings().getLobbyGroupId(),excluded);
+        String startGroupId = registry.getSettings().getLobbyGroupId();
+        ManagedServer server = selectFallbackTarget(player,session,startGroupId,excluded,false);
         if (server == null) {
-            message(player,"general.no-server-available",messages.raw("value.lobby"));
             return null;
         }
-        session.prepare(server.getName(),PendingAction.LOBBY,null,null);
+        PendingAction action = server.getGroupId().equalsIgnoreCase(startGroupId)
+                ? PendingAction.LOBBY : PendingAction.FALLBACK;
+        session.prepare(server.getName(),action,null,null);
         if (announce) {
             message(player,"routing.lobby-connecting");
         }
@@ -391,6 +395,7 @@ public class RoutingService {
 
     public void onServerConnected(ProxiedPlayer player, String serverName) {
         PlayerSession session = createSession(player);
+        session.resetFallbackGuard();
         boolean expected = session.expects(serverName);
         PendingAction action = session.getPendingAction();
         String reservationId = session.getPendingReservationId();
@@ -470,7 +475,11 @@ public class RoutingService {
             session = createSession(player);
         }
         if (session.getExpectedServer() != null) {
-            return;
+            ManagedServer expected = registry.get(session.getExpectedServer());
+            if (expected != null && expected.isHealthy(registry.getSettings(),System.currentTimeMillis())) {
+                return;
+            }
+            session.clearPending();
         }
         ManagedServer definition = registry.get(disconnectedServer);
         if (definition == null) {
@@ -479,11 +488,9 @@ public class RoutingService {
         if (definition.getDefinition().getGroupType() == GroupType.GAME) {
             reservations.releaseByPlayer(player.getUniqueId(),"RELEASED");
         }
-        if (requiresAuthentication(session)) {
-            connectFallback(player,registry.getSettings().getLoginGroupId(),disconnectedServer);
-        } else {
-            connectFallback(player,registry.getSettings().getLobbyGroupId(),disconnectedServer);
-        }
+        String startGroupId = definition.getDefinition().getGroupType() == GroupType.LOGIN
+                ? registry.getSettings().getLoginGroupId() : registry.getSettings().getLobbyGroupId();
+        connectFallback(player,startGroupId,disconnectedServer);
     }
 
     public ManagedServer kickFallbackTarget(ProxiedPlayer player, String kickedFrom) {
@@ -495,17 +502,12 @@ public class RoutingService {
         if (definition.getDefinition().getGroupType() == GroupType.GAME) {
             reservations.releaseByPlayer(player.getUniqueId(),"RELEASED");
         }
-        ManagedServer target;
-        if (requiresAuthentication(session)) {
-            target = ServerSelector.selectGroupServer(registry,registry.getSettings().getLoginGroupId(),kickedFrom);
-            if (target != null) {
-                session.prepare(target.getName(),PendingAction.FALLBACK,null,null);
-            }
-        } else {
-            target = ServerSelector.selectGroupServer(registry,registry.getSettings().getLobbyGroupId(),kickedFrom);
-            if (target != null) {
-                session.prepare(target.getName(),PendingAction.FALLBACK,null,null);
-            }
+        session.clearPending();
+        String startGroupId = definition.getDefinition().getGroupType() == GroupType.LOGIN
+                ? registry.getSettings().getLoginGroupId() : registry.getSettings().getLobbyGroupId();
+        ManagedServer target = selectFallbackTarget(player,session,startGroupId,kickedFrom,true);
+        if (target != null) {
+            session.prepare(target.getName(),PendingAction.FALLBACK,null,null);
         }
         return target;
     }
@@ -602,14 +604,38 @@ public class RoutingService {
     }
 
     private void connectFallback(ProxiedPlayer player, String groupId, String excluded) {
-        ManagedServer server = ServerSelector.selectGroupServer(registry,groupId,excluded);
+        PlayerSession session = createSession(player);
+        ManagedServer server = selectFallbackTarget(player,session,groupId,excluded,true);
         if (server == null) {
-            message(player,"routing.fallback-unavailable");
             return;
         }
-        PlayerSession session = createSession(player);
+        session.clearPending();
         session.prepare(server.getName(),PendingAction.FALLBACK,null,null);
         connect(player,server.getServerInfo(),PendingAction.FALLBACK,null);
+    }
+
+    private ManagedServer selectFallbackTarget(ProxiedPlayer player, PlayerSession session, String startGroupId,
+                                               String excluded, boolean forceFallback) {
+        ProxySettings settings = registry.getSettings();
+        ManagedServer local = forceFallback ? null
+                : ServerSelector.selectGroupServer(registry,startGroupId,excluded);
+        if (local != null) {
+            return local;
+        }
+        long now = System.currentTimeMillis();
+        if (!session.canAttemptFallback(now,settings.getFallbackCooldownMillis(),
+                settings.getFallbackMaxAttempts())) {
+            message(player,"routing.fallback-cooldown");
+            return null;
+        }
+        ManagedServer fallback = ServerSelector.selectFallbackServer(
+                registry,startGroupId,session.isAuthenticated(),excluded);
+        if (fallback == null) {
+            message(player,"routing.fallback-unavailable");
+            return null;
+        }
+        session.recordFallback(now,fallback.getName());
+        return fallback;
     }
 
     private void ensureLobbyAfterAuth(ProxiedPlayer player, String lobbyGroup, String destinationServer) {

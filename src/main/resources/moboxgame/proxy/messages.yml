@@ -40,6 +40,7 @@ routing:
   unknown-connect-error: '连接失败'
   fallback: '&e原服务器不可用，已为你切换到 &f{0}&e。'
   fallback-unavailable: '&c原服务器不可用，且暂时没有其他可用服务器。'
+  fallback-cooldown: '&c短时间内自动切换次数过多，已暂停回退，请稍后重试。'
   direct-game-denied: '&c请通过大厅或 /moboxproxy join <游戏> 进入游戏。'
   already-in-game: '&e你已经在该游戏房间中。'
 

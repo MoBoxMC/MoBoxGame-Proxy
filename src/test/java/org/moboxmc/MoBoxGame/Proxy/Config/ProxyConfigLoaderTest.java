@@ -34,6 +34,10 @@ public class ProxyConfigLoaderTest {
         assertEquals("moboxgame.vip.priority",settings.getPermissionVip());
         assertTrue(settings.getReconnect().isEnabled());
         assertEquals("mg_reconnect_session",settings.getReconnect().getTableName());
+        assertEquals("lobby",settings.getGroups().get("login").getFallbackGroupId());
+        assertEquals("login",settings.getGroups().get("lobby").getFallbackGroupId());
+        assertEquals(5000L,settings.getFallbackCooldownMillis());
+        assertEquals(3,settings.getFallbackMaxAttempts());
     }
 
 }

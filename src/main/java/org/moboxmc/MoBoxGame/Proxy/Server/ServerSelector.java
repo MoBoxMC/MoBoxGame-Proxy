@@ -35,6 +35,19 @@ public final class ServerSelector {
         return best;
     }
 
+    public static ManagedServer selectFallbackServer(ServerRegistry registry, String startGroupId,
+                                                     boolean authenticated, String excludedServer) {
+        List<String> chain = FallbackPlanner.plan(registry.getSettings().getGroups(),
+                startGroupId,authenticated);
+        for (int i = 0; i < chain.size(); i++) {
+            ManagedServer server = selectGroupServer(registry,chain.get(i),excludedServer);
+            if (server != null) {
+                return server;
+            }
+        }
+        return null;
+    }
+
     public static ManagedServer selectGameServer(ServerRegistry registry, String gameId,
                                                  boolean allowFull, ReservationManager reservations,
                                                  String excludedServer) {

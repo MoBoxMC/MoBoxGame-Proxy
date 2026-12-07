@@ -17,6 +17,9 @@ public class PlayerSession {
     private volatile String pendingMatchId;
     private volatile boolean activeLeave;
     private volatile boolean suppressReconnect;
+    private volatile long fallbackWindowStartedAt;
+    private volatile int fallbackAttempts;
+    private volatile String lastFallbackTarget;
 
     public PlayerSession(UUID playerUuid, String playerName) {
         this.playerUuid = playerUuid;
@@ -112,5 +115,32 @@ public class PlayerSession {
     public void clearReconnectProtection() {
         this.activeLeave = false;
         this.suppressReconnect = false;
+    }
+
+    public synchronized boolean canAttemptFallback(long now, long cooldownMillis, int maxAttempts) {
+        if (fallbackWindowStartedAt <= 0L || now - fallbackWindowStartedAt >= cooldownMillis) {
+            fallbackWindowStartedAt = now;
+            fallbackAttempts = 0;
+            lastFallbackTarget = null;
+        }
+        return fallbackAttempts < maxAttempts;
+    }
+
+    public synchronized void recordFallback(long now, String targetServer) {
+        if (fallbackWindowStartedAt <= 0L) {
+            fallbackWindowStartedAt = now;
+        }
+        fallbackAttempts++;
+        lastFallbackTarget = targetServer;
+    }
+
+    public synchronized void resetFallbackGuard() {
+        fallbackWindowStartedAt = 0L;
+        fallbackAttempts = 0;
+        lastFallbackTarget = null;
+    }
+
+    public String getLastFallbackTarget() {
+        return lastFallbackTarget;
     }
 }

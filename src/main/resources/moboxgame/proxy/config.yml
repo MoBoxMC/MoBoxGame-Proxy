@@ -40,6 +40,10 @@ routing:
   block-unmanaged-servers: true
   # 服务器断开后的回退检查延迟，单位毫秒。
   fallback-delay-millis: 750
+  # 同一玩家连续服务器回退的时间窗口，单位毫秒。
+  fallback-cooldown-millis: 5000
+  # 单个回退窗口内最多尝试的服务器次数，避免反复切换。
+  fallback-max-attempts: 3
   # 玩家连接后端的单次超时，单位毫秒。
   connect-timeout-millis: 5000
   # 连接失败时是否由 Bungee 自动重试。路由插件自身会执行回退。

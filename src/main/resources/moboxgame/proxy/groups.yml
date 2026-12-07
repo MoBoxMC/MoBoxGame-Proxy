@@ -6,14 +6,17 @@ groups:
   login:
     display-name: '登录服组'
     type: 'LOGIN'
-    # 登录服不可用时，认证成功的玩家回退到的组；留空表示不回退。
+    # 优先在同组寻找健康节点；整组不可用时，认证玩家可回退到 lobby。
+    # 未认证玩家不会进入大厅组，因此不会绕过 Auth 限制。
     fallback-group: 'lobby'
     queue-enabled: false
     vip-priority: false
   lobby:
     display-name: '大厅服组'
     type: 'LOBBY'
-    fallback-group: 'lobby'
+    # 优先在同组寻找健康节点；整组不可用时回退到登录服等待。
+    # LOGIN/LOBBY 间回退带循环检测，不会无限切换。
+    fallback-group: 'login'
     queue-enabled: false
     vip-priority: false
   hunter:

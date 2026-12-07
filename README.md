@@ -39,6 +39,9 @@ MoBoxGame-Proxy 是 MoBoxGame 网络的 BungeeCord 路由插件，负责登录�
 - `routing.lobby-group`：登录成功、返回大厅及游戏结束后使用的大厅服组。
 - `probe.interval-millis` / `probe.timeout-millis`：MOTD 探测周期与单次超时。
 - `probe.failure-threshold`：连续失败多少次后标记服务器不可用。
+- `routing.fallback-delay-millis`：服务器断开后执行回退检查的延迟。
+- `routing.fallback-cooldown-millis`：同一玩家连续回退的防抖时间窗口。
+- `routing.fallback-max-attempts`：单个防抖窗口内最多尝试的服务器数量。
 - `queue.interval-millis`：队列调度周期。
 - `reservation.timeout-millis`：房间预约有效期。
 - `reconnect.ttl-millis`：断线重连会话有效期。
@@ -112,6 +115,24 @@ MoBoxGame-Proxy 是 MoBoxGame 网络的 BungeeCord 路由插件，负责登录�
 - 连续探测失败达到阈值后，服务器会被标记为不可用。
 - 管理员可通过 `server` 和 `room` 子命令临时覆盖自动状态。
 - 当前服务器不可用时，代理会尝试切换到同类服务器；没有可用服务器时会提示玩家。
+
+`LOGIN` 和 `LOBBY` 优先在本组内选择健康节点，只有本组全部不可用时才进入 `fallback-group`：
+
+```yaml
+groups:
+  login:
+    type: 'LOGIN'
+    fallback-group: 'lobby'
+  lobby:
+    type: 'LOBBY'
+    fallback-group: 'login'
+```
+
+- 未认证玩家不会从登录服组进入大厅服组，避免绕过 Auth 限制。
+- 大厅组有健康节点时不会切换到登录服；大厅组全部不可用时才按 `fallback-group` 回退。
+- 回退链带循环检测，不会在 `login` 与 `lobby` 之间无限切换。
+- `DRAIN`、`OFFLINE` 节点不会参与组内选择或后续回退。
+- 同一玩家短时间内连续回退次数受配置限制；无可用目标时会保留安全状态并明确提示。
 
 ### 排队
 

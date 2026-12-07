@@ -20,6 +20,8 @@ public final class ProxySettings {
     private final boolean allowUnprobedServers;
     private final boolean blockUnmanagedServers;
     private final long fallbackDelayMillis;
+    private final long fallbackCooldownMillis;
+    private final int fallbackMaxAttempts;
     private final int connectTimeoutMillis;
     private final boolean connectRetry;
     private final boolean requireAuthentication;
@@ -51,6 +53,7 @@ public final class ProxySettings {
                          String lobbyGroupId, long startupGraceMillis,
                          boolean allowUnprobedServers, boolean blockUnmanagedServers,
                          long fallbackDelayMillis, int connectTimeoutMillis, boolean connectRetry,
+                         long fallbackCooldownMillis, int fallbackMaxAttempts,
                          boolean requireAuthentication, long authLobbyRouteGraceMillis,
                          List<String> trustedAuthServers, List<String> trustedAuthSources,
                          long probeIntervalMillis, long probeTimeoutMillis, int failureThreshold,
@@ -70,6 +73,8 @@ public final class ProxySettings {
         this.allowUnprobedServers = allowUnprobedServers;
         this.blockUnmanagedServers = blockUnmanagedServers;
         this.fallbackDelayMillis = fallbackDelayMillis;
+        this.fallbackCooldownMillis = fallbackCooldownMillis;
+        this.fallbackMaxAttempts = fallbackMaxAttempts;
         this.connectTimeoutMillis = connectTimeoutMillis;
         this.connectRetry = connectRetry;
         this.requireAuthentication = requireAuthentication;
@@ -106,6 +111,8 @@ public final class ProxySettings {
     public boolean isAllowUnprobedServers() { return allowUnprobedServers; }
     public boolean isBlockUnmanagedServers() { return blockUnmanagedServers; }
     public long getFallbackDelayMillis() { return fallbackDelayMillis; }
+    public long getFallbackCooldownMillis() { return fallbackCooldownMillis; }
+    public int getFallbackMaxAttempts() { return fallbackMaxAttempts; }
     public int getConnectTimeoutMillis() { return connectTimeoutMillis; }
     public boolean isConnectRetry() { return connectRetry; }
     public boolean isRequireAuthentication() { return requireAuthentication; }
