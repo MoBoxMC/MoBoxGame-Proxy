@@ -23,6 +23,9 @@ import org.moboxmc.MoBoxGame.Proxy.Config.ServerGroup;
 import org.moboxmc.MoBoxGame.Proxy.Network.ProxyProtocol;
 import org.moboxmc.MoBoxGame.Proxy.Queue.QueueEntry;
 import org.moboxmc.MoBoxGame.Proxy.Queue.QueueManager;
+import org.moboxmc.MoBoxGame.Proxy.Queue.QueueLeaveOrigin;
+import org.moboxmc.MoBoxGame.Proxy.Queue.QueueLeaveOutcome;
+import org.moboxmc.MoBoxGame.Proxy.Queue.QueueLeaveService;
 import org.moboxmc.MoBoxGame.Proxy.Reconnect.ReconnectManager;
 import org.moboxmc.MoBoxGame.Proxy.Reconnect.ReconnectPolicy;
 import org.moboxmc.MoBoxGame.Proxy.Reconnect.ReconnectResult;
@@ -33,6 +36,7 @@ import org.moboxmc.MoBoxGame.Proxy.Server.ServerRegistry;
 import org.moboxmc.MoBoxGame.Proxy.Server.ServerSelector;
 
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -45,6 +49,7 @@ public class RoutingService {
     private final ServerRegistry registry;
     private final ReservationManager reservations;
     private final QueueManager queues;
+    private final QueueLeaveService queueLeaveService;
     private final SessionManager sessions;
     private final ReconnectManager reconnects;
     private final AtomicBoolean maintenance;
@@ -58,6 +63,7 @@ public class RoutingService {
         this.registry = registry;
         this.reservations = reservations;
         this.queues = queues;
+        this.queueLeaveService = new QueueLeaveService(queues);
         this.sessions = sessions;
         this.reconnects = reconnects;
         this.maintenance = new AtomicBoolean(registry.getSettings().isMaintenanceMode());
@@ -296,12 +302,21 @@ public class RoutingService {
     }
 
     public void leaveQueue(ProxiedPlayer player) {
-        QueueEntry entry = queues.leave(player.getUniqueId());
+        QueueLeaveOutcome outcome = queueLeaveService.leave(
+                player.getUniqueId(),QueueLeaveOrigin.COMMAND);
+        QueueEntry entry = outcome.getEntry();
+        if (!outcome.shouldNotifyPlayer()) {
+            return;
+        }
         if (entry == null) {
             message(player,"queue.not-in");
         } else {
             message(player,"queue.left",entry.getGameId());
         }
+    }
+
+    public void leaveQueueFromLobby(UUID playerUuid) {
+        queueLeaveService.leave(playerUuid,QueueLeaveOrigin.LOBBY_MESSAGE);
     }
 
     public void processQueues() {

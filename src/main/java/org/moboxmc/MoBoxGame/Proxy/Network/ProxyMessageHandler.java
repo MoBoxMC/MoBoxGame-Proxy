@@ -153,14 +153,10 @@ public class ProxyMessageHandler implements MessageHandler {
         if (payload == null || payload.getPlayerUuid() == null) {
             return;
         }
-        final ProxiedPlayer player = plugin.getProxy().getPlayer(payload.getPlayerUuid());
-        if (player == null) {
-            return;
-        }
         schedule(new Runnable() {
             @Override
             public void run() {
-                routing.leaveQueue(player);
+                routing.leaveQueueFromLobby(payload.getPlayerUuid());
             }
         });
     }

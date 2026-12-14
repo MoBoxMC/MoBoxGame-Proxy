@@ -141,6 +141,7 @@ groups:
 - VIP 玩家使用 `moboxgame.vip.priority` 权限进入优先队列。
 - 持有 `moboxgame.vip.joinfull` 的玩家可以尝试满房进入，但后端仍会做最终校验。
 - 队列由代理周期调度；成功预约后立即尝试传送。
+- 通过 Lobby 菜单离开队列时，提示由 Lobby 显示，Proxy 只同步移除队列。
 - 玩家掉线、主动离开或代理重启会清理对应队列状态。
 
 ### 断线重连
