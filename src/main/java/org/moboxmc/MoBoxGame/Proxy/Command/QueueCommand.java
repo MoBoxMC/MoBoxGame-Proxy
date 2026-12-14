@@ -38,6 +38,9 @@ public class QueueCommand extends Command {
                 return;
             }
             plugin.getRouting().joinGame(player,args[1]);
+        } else if (args.length == 1 && plugin.getRegistry().hasGame(sub)) {
+            // 兼容大厅菜单/NPC 配置中的 /queue <game-id> 简写。
+            plugin.getRouting().joinGame(player,sub);
         } else if ("leave".equals(sub)) {
             plugin.getRouting().leaveQueue(player);
         } else if ("status".equals(sub)) {
@@ -64,3 +67,4 @@ public class QueueCommand extends Command {
         sender.sendMessage(plugin.getMessages().get(key,args));
     }
 }
+
