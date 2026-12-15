@@ -179,7 +179,7 @@ groups:
 
 **游戏房一直不可加入**
 
-确认游戏房 MOTD 状态为 `IDLE` 或 `WAITING`，游戏 ID 与 `groups.yml` 一致，且在线人数加预约人数未超过最大人数。
+确认游戏房 MOTD 状态为 `IDLE`、`WAITING` 或 `COUNTDOWN`，游戏 ID 与 `groups.yml` 一致，且在线人数加预约人数未超过最大人数。
 
 **玩家没有进入 VIP 队列**
 

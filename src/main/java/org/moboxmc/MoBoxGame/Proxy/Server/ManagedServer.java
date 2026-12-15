@@ -173,7 +173,8 @@ public class ManagedServer {
         if (status.getServerType() != ServerType.GAME) {
             return false;
         }
-        if (status.getState() != GameState.IDLE && status.getState() != GameState.WAITING) {
+        GameState state = status.getState();
+        if (state != GameState.IDLE && state != GameState.WAITING && state != GameState.COUNTDOWN) {
             return false;
         }
         return allowFull || getAvailableSlots(localReservations) > 0;
