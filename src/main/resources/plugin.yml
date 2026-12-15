@@ -12,3 +12,6 @@ permissions:
   moboxgame.proxy.use:
     default: true
     description: MoBoxGame-Proxy 玩家命令
+  moboxgame.proxy.queue.vip:
+    default: false
+    description: 在启用 vip-priority 的游戏组中使用 VIP 独立队列

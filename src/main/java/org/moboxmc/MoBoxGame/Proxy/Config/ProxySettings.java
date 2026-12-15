@@ -12,6 +12,9 @@ import java.util.Map;
  * MoBoxGame-Proxy 运行时配置快照。
  */
 public final class ProxySettings {
+    public static final String DEFAULT_VIP_QUEUE_PERMISSION = "moboxgame.proxy.queue.vip";
+    public static final String LEGACY_VIP_QUEUE_PERMISSION = "moboxgame.vip.priority";
+
     private final String configVersion;
     private final boolean debug;
     private final String loginGroupId;
@@ -42,7 +45,7 @@ public final class ProxySettings {
     private final boolean allowAdminMaintenanceBypass;
     private final String permissionAdmin;
     private final String permissionPlayer;
-    private final String permissionVip;
+    private final String permissionVipQueue;
     private final String permissionJoinFull;
     private final MysqlSettings mysql;
     private final ReconnectSettings reconnect;
@@ -61,7 +64,7 @@ public final class ProxySettings {
                          long estimatedRoomWaitMillis, long reservationTimeoutMillis,
                          long reservationCleanupIntervalMillis, long mysqlRetainMillis,
                          boolean maintenanceMode, boolean allowAdminMaintenanceBypass,
-                         String permissionAdmin, String permissionPlayer, String permissionVip,
+                         String permissionAdmin, String permissionPlayer, String permissionVipQueue,
                          String permissionJoinFull, MysqlSettings mysql,
                          ReconnectSettings reconnect,
                          Map<String,ServerGroup> groups, Map<String,ServerDefinition> servers) {
@@ -95,7 +98,7 @@ public final class ProxySettings {
         this.allowAdminMaintenanceBypass = allowAdminMaintenanceBypass;
         this.permissionAdmin = permissionAdmin;
         this.permissionPlayer = permissionPlayer;
-        this.permissionVip = permissionVip;
+        this.permissionVipQueue = permissionVipQueue;
         this.permissionJoinFull = permissionJoinFull;
         this.mysql = mysql;
         this.reconnect = reconnect;
@@ -133,7 +136,11 @@ public final class ProxySettings {
     public boolean isAllowAdminMaintenanceBypass() { return allowAdminMaintenanceBypass; }
     public String getPermissionAdmin() { return permissionAdmin; }
     public String getPermissionPlayer() { return permissionPlayer; }
-    public String getPermissionVip() { return permissionVip; }
+    public String getPermissionVipQueue() { return permissionVipQueue; }
+    public String getPermissionVipLegacy() { return LEGACY_VIP_QUEUE_PERMISSION; }
+    /** @deprecated 请改用 getPermissionVipQueue()。 */
+    @Deprecated
+    public String getPermissionVip() { return permissionVipQueue; }
     public String getPermissionJoinFull() { return permissionJoinFull; }
     public MysqlSettings getMysql() { return mysql; }
     public ReconnectSettings getReconnect() { return reconnect; }

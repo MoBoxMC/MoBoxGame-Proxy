@@ -26,6 +26,7 @@ import org.moboxmc.MoBoxGame.Proxy.Queue.QueueManager;
 import org.moboxmc.MoBoxGame.Proxy.Queue.QueueLeaveOrigin;
 import org.moboxmc.MoBoxGame.Proxy.Queue.QueueLeaveOutcome;
 import org.moboxmc.MoBoxGame.Proxy.Queue.QueueLeaveService;
+import org.moboxmc.MoBoxGame.Proxy.Queue.QueueScheduler;
 import org.moboxmc.MoBoxGame.Proxy.Reconnect.ReconnectManager;
 import org.moboxmc.MoBoxGame.Proxy.Reconnect.ReconnectPolicy;
 import org.moboxmc.MoBoxGame.Proxy.Reconnect.ReconnectResult;
@@ -35,7 +36,9 @@ import org.moboxmc.MoBoxGame.Proxy.Server.ManagedServer;
 import org.moboxmc.MoBoxGame.Proxy.Server.ServerRegistry;
 import org.moboxmc.MoBoxGame.Proxy.Server.ServerSelector;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -52,6 +55,7 @@ public class RoutingService {
     private final QueueLeaveService queueLeaveService;
     private final SessionManager sessions;
     private final ReconnectManager reconnects;
+    private final Set<String> queueDispatchInFlight;
     private final AtomicBoolean maintenance;
 
     public RoutingService(Plugin plugin, LibApi lib, MessageService messages, ServerRegistry registry,
@@ -66,6 +70,7 @@ public class RoutingService {
         this.queueLeaveService = new QueueLeaveService(queues);
         this.sessions = sessions;
         this.reconnects = reconnects;
+        this.queueDispatchInFlight = new HashSet<String>();
         this.maintenance = new AtomicBoolean(registry.getSettings().isMaintenanceMode());
     }
 
@@ -281,15 +286,16 @@ public class RoutingService {
 
         ManagedServer server = selectGame(player,gameId,null);
         if (server != null) {
-            if (reserveAndConnect(player,session,server,gameId)) {
+            RoomReservation reservation = reserveGame(player,session,server,gameId);
+            if (reservation != null) {
+                connect(player,server.getServerInfo(),PendingAction.GAME,reservation.getReservationId());
                 return;
             }
         }
 
         ServerGroup group = firstGameGroup(gameId);
         if (group != null && group.isQueueEnabled()) {
-            boolean vip = group.isVipPriority()
-                    && player.hasPermission(registry.getSettings().getPermissionVip());
+            boolean vip = hasVipQueueAccess(player,group);
             boolean existing = queues.join(player.getUniqueId(),player.getName(),gameId,vip);
             if (existing) {
                 message(player,"queue.already-waiting",gameId,queues.position(player.getUniqueId()));
@@ -322,34 +328,45 @@ public class RoutingService {
     public void processQueues() {
         List<String> games = queues.games();
         for (int i = 0; i < games.size(); i++) {
-            String gameId = games.get(i);
-            List<QueueEntry> entries = queues.snapshot(gameId);
-            for (int j = 0; j < entries.size(); j++) {
-                QueueEntry entry = entries.get(j);
-                ProxiedPlayer player = plugin.getProxy().getPlayer(entry.getPlayerUuid());
-                if (player == null) {
-                    queues.remove(entry.getPlayerUuid());
-                    continue;
-                }
-                PlayerSession session = sessions.get(player);
-                if (session == null || requiresAuthentication(session) || !hasPlayerPermission(player)) {
-                    queues.remove(entry.getPlayerUuid());
-                    continue;
-                }
-                ManagedServer current = registry.get(session.getCurrentServer());
-                if (current != null && current.getDefinition().getGroupType() == GroupType.GAME) {
-                    queues.remove(entry.getPlayerUuid());
-                    continue;
-                }
-                ManagedServer server = selectGame(player,gameId,null);
-                if (server == null) {
-                    break;
-                }
-                if (reserveAndConnect(player,session,server,gameId)) {
-                    queues.remove(entry.getPlayerUuid());
-                    break;
-                }
+            final String gameId = games.get(i);
+            //同一游戏同一时间只保留一个在途投放，避免慢连接期间连续从同一队列取人。
+            if (queueDispatchInFlight.contains(gameId)) {
+                continue;
             }
+            QueueScheduler.processGame(queues,gameId,new QueueScheduler.CandidateHandler() {
+                @Override
+                public QueueScheduler.Decision attempt(String targetGameId, final QueueEntry entry) {
+                    final ProxiedPlayer player = plugin.getProxy().getPlayer(entry.getPlayerUuid());
+                    if (player == null) {
+                        return QueueScheduler.Decision.remove();
+                    }
+                    PlayerSession session = sessions.get(player);
+                    if (session == null || requiresAuthentication(session) || !hasPlayerPermission(player)) {
+                        return QueueScheduler.Decision.remove();
+                    }
+                    ManagedServer current = registry.get(session.getCurrentServer());
+                    if (current != null && current.getDefinition().getGroupType() == GroupType.GAME) {
+                        return QueueScheduler.Decision.remove();
+                    }
+                    final ManagedServer server = selectGame(player,targetGameId,null);
+                    if (server == null) {
+                        return QueueScheduler.Decision.stop();
+                    }
+                    final RoomReservation reservation = reserveGame(player,session,server,targetGameId);
+                    if (reservation == null) {
+                        return QueueScheduler.Decision.skip();
+                    }
+                    final boolean previousVipTurn = queues.isVipTurn(targetGameId);
+                    return QueueScheduler.Decision.dispatched(new Runnable() {
+                        @Override
+                        public void run() {
+                            queueDispatchInFlight.add(entry.getGameId());
+                            connectQueued(player,server.getServerInfo(),
+                                    reservation.getReservationId(),entry,previousVipTurn);
+                        }
+                    });
+                }
+            });
         }
     }
 
@@ -605,17 +622,17 @@ public class RoutingService {
         message(player,key,args);
     }
 
-    private boolean reserveAndConnect(ProxiedPlayer player, PlayerSession session, ManagedServer server, String gameId) {
+    private RoomReservation reserveGame(ProxiedPlayer player, PlayerSession session,
+                                        ManagedServer server, String gameId) {
         RoomReservation reservation = reservations.reserve(server.getName(),gameId,player.getUniqueId());
         if (reservation == null) {
             message(player,"reservation.failed");
-            return false;
+            return null;
         }
         session.prepare(server.getName(),PendingAction.GAME,gameId,reservation.getReservationId());
         session.setPendingMatchId(server.getMatchId());
         message(player,"routing.game-connecting",server.getName());
-        connect(player,server.getServerInfo(),PendingAction.GAME,reservation.getReservationId());
-        return true;
+        return reservation;
     }
 
     private void connectFallback(ProxiedPlayer player, String groupId, String excluded) {
@@ -694,20 +711,51 @@ public class RoutingService {
 
     private void connect(final ProxiedPlayer player, final ServerInfo target,
                          final PendingAction action, final String reservationId) {
+        connectInternal(player,target,action,reservationId,null,false);
+    }
+
+    private void connectQueued(final ProxiedPlayer player, final ServerInfo target,
+                               final String reservationId, final QueueEntry queuedEntry,
+                               final boolean previousVipTurn) {
+        connectInternal(player,target,PendingAction.GAME,reservationId,queuedEntry,previousVipTurn);
+    }
+
+    private void connectInternal(final ProxiedPlayer player, final ServerInfo target,
+                                 final PendingAction action, final String reservationId,
+                                 final QueueEntry queuedEntry, final boolean previousVipTurn) {
         player.connect(target,new Callback<Boolean>() {
             @Override
             public void done(final Boolean result, final Throwable error) {
                 if (result != null && result.booleanValue()) {
+                    if (queuedEntry != null) {
+                        lib.getPlatform().getScheduler().runSync(new Runnable() {
+                            @Override
+                            public void run() {
+                                finishQueuedDispatch(queuedEntry,true,previousVipTurn);
+                            }
+                        });
+                    }
                     return;
                 }
                 lib.getPlatform().getScheduler().runSync(new Runnable() {
                     @Override
                     public void run() {
+                        if (queuedEntry != null) {
+                            finishQueuedDispatch(queuedEntry,false,previousVipTurn);
+                        }
                         handleConnectFailure(player,target,action,reservationId,error);
                     }
                 });
             }
         }, ServerConnectEvent.Reason.PLUGIN);
+    }
+
+    private void finishQueuedDispatch(QueueEntry entry, boolean connected, boolean previousVipTurn) {
+        queueDispatchInFlight.remove(entry.getGameId());
+        if (!connected) {
+            //连接失败恢复投放前的优先方向，不消耗该队列的公平回合。
+            queues.rollbackRotation(entry.getGameId(),previousVipTurn);
+        }
     }
 
     private void handleConnectFailure(ProxiedPlayer player, ServerInfo target, PendingAction action,
@@ -771,6 +819,28 @@ public class RoutingService {
     private ServerGroup firstGameGroup(String gameId) {
         List<ServerGroup> groups = registry.gameGroups(gameId);
         return groups.isEmpty() ? null : groups.get(0);
+    }
+
+    private boolean hasVipQueueAccess(ProxiedPlayer player, ServerGroup group) {
+        ProxySettings settings = registry.getSettings();
+        return hasVipQueueAccess(player,group,settings.getPermissionVipQueue(),
+                settings.getPermissionVipLegacy());
+    }
+
+    static boolean hasVipQueueAccess(ProxiedPlayer player, ServerGroup group,
+                                     String permissionVipQueue, String permissionVipLegacy) {
+        if (player == null || group == null || !group.isVipPriority()) {
+            return false;
+        }
+        String primary = permissionVipQueue == null ? "" : permissionVipQueue.trim();
+        if (!primary.isEmpty() && player.hasPermission(primary)) {
+            return true;
+        }
+        String legacy = permissionVipLegacy == null ? "" : permissionVipLegacy.trim();
+        if (legacy.isEmpty() || legacy.equalsIgnoreCase(primary)) {
+            return false;
+        }
+        return player.hasPermission(legacy);
     }
 
     private boolean hasPlayerPermission(ProxiedPlayer player) {

@@ -30,7 +30,7 @@ MoBoxGame-Proxy 是 MoBoxGame 网络的 BungeeCord 路由插件，负责登录�
 |---|---|
 | `config.yml` | 探测、路由、认证、队列、预约、重连、MySQL、维护模式及权限节点 |
 | `servers.yml` | 服务器名称、显示名称、地址、端口、所属组和启用状态 |
-| `groups.yml` | 服务器组类型、游戏 ID、队列开关、VIP 优先级和满房权限 |
+| `groups.yml` | 服务器组类型、游戏 ID、队列开关、VIP 独立队列开关和满房权限 |
 | `messages.yml` | 玩家提示、命令提示、重连提示和日志文本 |
 
 常用配置说明：
@@ -42,7 +42,8 @@ MoBoxGame-Proxy 是 MoBoxGame 网络的 BungeeCord 路由插件，负责登录�
 - `routing.fallback-delay-millis`：服务器断开后执行回退检查的延迟。
 - `routing.fallback-cooldown-millis`：同一玩家连续回退的防抖时间窗口。
 - `routing.fallback-max-attempts`：单个防抖窗口内最多尝试的服务器数量。
-- `queue.interval-millis`：队列调度周期。
+- `queue.interval-millis`：队列调度周期；每轮每个游戏最多成功投放一名候选。
+- `permissions.vip-queue`：VIP 独立队列权限节点，默认 `moboxgame.proxy.queue.vip`。
 - `reservation.timeout-millis`：房间预约有效期。
 - `reconnect.ttl-millis`：断线重连会话有效期。
 - `reconnect.allowed-states`：允许重连的比赛状态，默认 `WAITING`、`COUNTDOWN`、`RUNNING`。
@@ -101,7 +102,8 @@ MoBoxGame-Proxy 是 MoBoxGame 网络的 BungeeCord 路由插件，负责登录�
 |---|---|---|
 | `moboxgame.proxy.admin` | OP | 使用 `/moboxproxy` 管理子命令、维护模式、服务器状态、房间开关和重载 |
 | `moboxgame.proxy.use` | 所有玩家 | 使用玩家路由、队列和返回大厅命令 |
-| `moboxgame.vip.priority` | 未授予 | 启用 VIP 队列优先级；仍需游戏组开启 `vip-priority` |
+| `moboxgame.proxy.queue.vip` | 未授予（建议由 SVIP+ 组持有） | 启用 VIP 独立队列；仍需游戏组开启 `vip-priority` |
+| `moboxgame.vip.priority` | 未授予（仅兼容旧授权） | 旧节点兼容回退；新授权不再继续授予该节点 |
 | `moboxgame.vip.joinfull` | 未授予 | 满房时允许尝试加入；最终容量由后端服务器确认 |
 
 权限节点可以在 `config.yml` 和 `groups.yml` 中调整。权限由 LuckPerms 等 BungeeCord 权限插件提供。
@@ -138,9 +140,11 @@ groups:
 
 - 执行 `/moboxproxy join <游戏>` 或 `/queue join <游戏>` 后，代理优先寻找可用房间。
 - 没有可用房间或房间满员时，玩家进入该游戏队列。
-- VIP 玩家使用 `moboxgame.vip.priority` 权限进入优先队列。
+- 每个游戏分别维护 VIP 与普通两个 FIFO 队列。拥有 `moboxgame.proxy.queue.vip` 且游戏组开启 `vip-priority` 的玩家进入 VIP 队列，其他玩家进入普通队列；旧节点 `moboxgame.vip.priority` 仅作兼容回退。
+- 两侧队列都有人时按 `VIP → 普通 → VIP → 普通` 严格 1:1 交替投放；只有一侧有人时连续放行该侧，不会让任意一侧永久抢占或饥饿。
+- 队列位置按当前公平投放顺序计算；`/queue status` 与 Lobby 队列提示继续使用同一整数位置，并显示 VIP/普通类别。
 - 持有 `moboxgame.vip.joinfull` 的玩家可以尝试满房进入，但后端仍会做最终校验。
-- 队列由代理周期调度；成功预约后立即尝试传送。
+- 队列由代理周期调度；成功预约后立即尝试传送。离线、未认证、已进游戏、失去权限或连接失败的候选会被清理或跳过，不破坏 1:1 轮转。
 - 通过 Lobby 菜单离开队列时，提示由 Lobby 显示，Proxy 只同步移除队列。
 - 玩家掉线、主动离开或代理重启会清理对应队列状态。
 
@@ -179,7 +183,7 @@ groups:
 
 **玩家没有进入 VIP 队列**
 
-确认游戏组开启 `vip-priority`，并确认玩家拥有 `moboxgame.vip.priority`。
+确认游戏组开启 `vip-priority`，并确认玩家拥有 `moboxgame.proxy.queue.vip`（旧 `moboxgame.vip.priority` 仅作兼容回退）。新授权请只授予新节点，并优先配置给 SVIP+ 组。
 
 **玩家断线后没有回到原游戏**
 

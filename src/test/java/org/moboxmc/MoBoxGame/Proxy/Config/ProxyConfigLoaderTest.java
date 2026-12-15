@@ -3,6 +3,10 @@ package org.moboxmc.MoBoxGame.Proxy.Config;
 import org.junit.Test;
 import org.junit.Rule;
 import org.junit.rules.TemporaryFolder;
+import org.moboxmc.MoBoxGame.Lib.Config.MapConfig;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -31,7 +35,8 @@ public class ProxyConfigLoaderTest {
         assertNotNull(settings.getServers().get("hunter-01"));
         assertTrue(settings.isTrustedAuthSource("auth-proxy"));
         assertTrue(settings.isTrustedAuthMessage("login-01","auth-proxy"));
-        assertEquals("moboxgame.vip.priority",settings.getPermissionVip());
+        assertEquals(ProxySettings.DEFAULT_VIP_QUEUE_PERMISSION,settings.getPermissionVipQueue());
+        assertEquals(ProxySettings.LEGACY_VIP_QUEUE_PERMISSION,settings.getPermissionVipLegacy());
         assertTrue(settings.getReconnect().isEnabled());
         assertEquals("mg_reconnect_session",settings.getReconnect().getTableName());
         assertEquals("lobby",settings.getGroups().get("login").getFallbackGroupId());
@@ -40,4 +45,39 @@ public class ProxyConfigLoaderTest {
         assertEquals(3,settings.getFallbackMaxAttempts());
     }
 
+    @Test
+    public void vipQueuePermissionKeyLoadsAndOldConfigStillDefaultsToNewNode() throws Exception {
+        ProxyConfigService service = new ProxyConfigService(temporaryFolder.newFolder().toPath());
+        Map<String,Object> root = copyMap(service.getConfig().asMap());
+        Map<String,Object> permissions = copyMap(root.get("permissions"));
+        permissions.put("vip-queue","custom.proxy.queue.vip");
+        root.put("permissions",permissions);
+
+        ProxySettings configured = ProxyConfigLoader.load(
+                new MapConfig(root),service.getServers(),service.getGroups());
+        assertEquals("custom.proxy.queue.vip",configured.getPermissionVipQueue());
+        assertEquals("moboxgame.vip.priority",configured.getPermissionVipLegacy());
+
+        Map<String,Object> legacyRoot = copyMap(service.getConfig().asMap());
+        Map<String,Object> legacyPermissions = copyMap(legacyRoot.get("permissions"));
+        legacyPermissions.remove("vip-queue");
+        legacyPermissions.put("vip","moboxgame.vip.priority");
+        legacyRoot.put("permissions",legacyPermissions);
+
+        ProxySettings legacy = ProxyConfigLoader.load(
+                new MapConfig(legacyRoot),service.getServers(),service.getGroups());
+        assertEquals("moboxgame.proxy.queue.vip",legacy.getPermissionVipQueue());
+        assertEquals("moboxgame.vip.priority",legacy.getPermissionVipLegacy());
+    }
+
+    private Map<String,Object> copyMap(Object value) {
+        Map<String,Object> result = new LinkedHashMap<String,Object>();
+        if (value instanceof Map) {
+            Map<?,?> source = (Map<?,?>) value;
+            for (Map.Entry<?,?> entry : source.entrySet()) {
+                result.put(String.valueOf(entry.getKey()),entry.getValue());
+            }
+        }
+        return result;
+    }
 }

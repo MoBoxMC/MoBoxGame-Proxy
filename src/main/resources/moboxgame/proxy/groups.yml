@@ -26,7 +26,9 @@ groups:
     game-id: 'hunter'
     # 房间不可用或满员时是否进入排队。
     queue-enabled: true
-    # 是否启用 VIP 优先队列。
+    # 是否启用 VIP 独立队列；玩家需持有 moboxgame.proxy.queue.vip。
+    # 旧节点 moboxgame.vip.priority 仅作兼容回退，新授权不再授予旧节点。
+    # VIP 与普通队列都有人时按 VIP→普通 1:1 交替投放。
     vip-priority: true
     # 持有该权限的玩家可以尝试绕过满员限制；后端仍会做最终容量校验。
     full-join-permission: 'moboxgame.vip.joinfull'
@@ -35,6 +37,7 @@ groups:
     type: 'GAME'
     game-id: 'deathswap'
     queue-enabled: true
+    # 启用 VIP 独立队列；新授权使用 moboxgame.proxy.queue.vip，旧节点仅兼容。
     vip-priority: true
     full-join-permission: 'moboxgame.vip.joinfull'
   bedwars:
@@ -42,5 +45,6 @@ groups:
     type: 'GAME'
     game-id: 'bedwars'
     queue-enabled: true
+    # 启用 VIP 独立队列；新授权使用 moboxgame.proxy.queue.vip，旧节点仅兼容。
     vip-priority: true
     full-join-permission: 'moboxgame.vip.joinfull'

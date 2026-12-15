@@ -24,7 +24,7 @@ public final class ProxyConfigLoader {
         }
         String permissionAdmin = text(config,"permissions.admin","moboxgame.proxy.admin");
         String permissionPlayer = text(config,"permissions.player","moboxgame.proxy.use");
-        String permissionVip = text(config,"permissions.vip","moboxgame.vip.priority");
+        String permissionVipQueue = text(config,"permissions.vip-queue",ProxySettings.DEFAULT_VIP_QUEUE_PERMISSION);
         String permissionJoinFull = text(config,"permissions.join-full","moboxgame.vip.joinfull");
 
         Map<String,ServerGroup> groups = parseGroups(groupsConfig,permissionJoinFull);
@@ -92,7 +92,7 @@ public final class ProxyConfigLoader {
                 config.getBoolean("maintenance.allow-admin-bypass",true),
                 permissionAdmin,
                 permissionPlayer,
-                permissionVip,
+                permissionVipQueue,
                 permissionJoinFull,
                 mysql,
                 reconnect,

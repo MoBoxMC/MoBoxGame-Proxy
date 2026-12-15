@@ -64,8 +64,10 @@ auth:
     - 'auth-proxy'
 
 queue:
-  # 队列调度间隔，单位毫秒。
+  # 队列调度间隔，单位毫秒。每轮每个游戏最多成功投放一名候选。
   interval-millis: 1000
+  # VIP 与普通队列都有人时严格按 VIP→普通 1:1 交替投放；
+  # 只有单边有人时连续放行该侧，避免任何一侧永久饥饿。
   # 大厅界面估算等待时间时使用的单房等待基准，单位毫秒。
   estimated-room-wait-millis: 30000
 
@@ -121,5 +123,7 @@ maintenance:
 permissions:
   admin: 'moboxgame.proxy.admin'
   player: 'moboxgame.proxy.use'
-  vip: 'moboxgame.vip.priority'
+  # 拥有该权限且游戏组开启 vip-priority 时进入 VIP 独立队列。
+  # 新授权只使用此节点；旧节点 moboxgame.vip.priority 仅作为兼容回退。
+  vip-queue: 'moboxgame.proxy.queue.vip'
   join-full: 'moboxgame.vip.joinfull'

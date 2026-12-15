@@ -9,6 +9,7 @@ import org.moboxmc.MoBoxGame.Lib.Config.YamlConfig;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Map;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -27,6 +28,10 @@ public class PluginDescriptorTest {
             assertEquals("org.moboxmc.MoBoxGame.Proxy.MoBoxGameProxy",
                     config.getString("main",""));
             assertTrue(config.getStringList("depends").contains("MoBoxGame-Lib"));
+            Map<?,?> permissions = (Map<?,?>) config.asMap().get("permissions");
+            Map<?,?> vipPermission = (Map<?,?>) permissions.get("moboxgame.proxy.queue.vip");
+            assertEquals("false",String.valueOf(vipPermission.get("default")));
+            assertTrue(String.valueOf(vipPermission.get("description")).contains("VIP"));
         } finally {
             input.close();
         }

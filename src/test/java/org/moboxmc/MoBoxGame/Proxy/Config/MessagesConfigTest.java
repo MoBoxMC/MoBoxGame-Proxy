@@ -23,5 +23,8 @@ public class MessagesConfigTest {
         assertFalse(config.getString("reconnect.restored","").isEmpty());
         assertFalse(config.getString("reconnect.log.created","").isEmpty());
         assertTrue(config.contains("value.vip"));
+        assertTrue(config.contains("value.normal"));
+        assertFalse(config.getString("queue.joined","").isEmpty());
+        assertFalse(config.getString("command.queue-line","").isEmpty());
     }
 }
