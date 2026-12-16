@@ -13,6 +13,7 @@ import net.md_5.bungee.api.plugin.Listener;
 import net.md_5.bungee.api.plugin.Plugin;
 import net.md_5.bungee.event.EventHandler;
 import org.moboxmc.MoBoxGame.Proxy.Config.GroupType;
+import org.moboxmc.MoBoxGame.Proxy.Routing.DirectConnectPolicy;
 import org.moboxmc.MoBoxGame.Proxy.Routing.PlayerSession;
 import org.moboxmc.MoBoxGame.Proxy.Routing.RoutingService;
 import org.moboxmc.MoBoxGame.Proxy.Server.ManagedServer;
@@ -58,17 +59,18 @@ public class ProxyListener implements Listener {
             return;
         }
         if (routing.requiresAuthentication(session)) {
-            ServerInfo target;
-            if (event.getReason() == ServerConnectEvent.Reason.JOIN_PROXY || requestedName == null) {
-                target = routing.prepareLogin(player,null,false);
-            } else {
-                ManagedServer requested = registry.get(requestedName);
-                if (requested != null && requested.getDefinition().getGroupType() == GroupType.LOGIN) {
-                    return;
-                }
-                target = routing.prepareLogin(player,null,false);
+            ManagedServer requested = requestedName == null ? null : registry.get(requestedName);
+            if (event.getReason() != ServerConnectEvent.Reason.JOIN_PROXY && requestedName != null
+                    && requested != null && requested.getDefinition().getGroupType() == GroupType.LOGIN) {
+                return;
             }
-            applyTarget(event,target);
+            DirectConnectPolicy.Result result = DirectConnectPolicy.evaluate(
+                    true,requested == null ? null : requested.getDefinition().getGroupType(),false,false);
+            if (result.isRedirectToLogin()) {
+                applyTarget(event,routing.prepareLogin(player,null,false));
+            } else if (result.isConnectCancelled()) {
+                event.setCancelled(true);
+            }
             return;
         }
 
@@ -94,8 +96,26 @@ public class ProxyListener implements Listener {
             }
             return;
         }
-        if (requested.getDefinition().getGroupType() == GroupType.GAME) {
-            routing.notify(player,"routing.direct-game-denied");
+        GroupType requestedType = requested.getDefinition().getGroupType();
+        long now = System.currentTimeMillis();
+        boolean survivalOnline = requestedType == GroupType.SURVIVAL
+                && requested.isSurvivalOnline(registry.getSettings(),now);
+        boolean survivalFull = requestedType == GroupType.SURVIVAL
+                && requested.isSurvivalFull(registry.getSettings(),now);
+        DirectConnectPolicy.Result result = DirectConnectPolicy.evaluate(
+                false,requestedType,survivalOnline,survivalFull);
+        if (result == DirectConnectPolicy.Result.ALLOW) {
+            return;
+        }
+        if (result.isRedirectToLogin()) {
+            applyTarget(event,routing.prepareLogin(player,null,false));
+            return;
+        }
+        //目标不可用、满员或被禁止直连时只取消本次服务器切换，玩家留在当前 Lobby，不主动断线。
+        if (result.isConnectCancelled()) {
+            if (result.getMessageKey() != null) {
+                routing.notify(player,result.getMessageKey());
+            }
             event.setCancelled(true);
         }
     }

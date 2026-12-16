@@ -1,8 +1,8 @@
 # MoBoxGame-Proxy
 
-MoBoxGame-Proxy 是 MoBoxGame 网络的 BungeeCord 路由插件，负责登录服、大厅服和游戏房间的分配、MOTD 状态探测、队列、预约、传送、失败回退及短周期断线重连。
+MoBoxGame-Proxy 是 MoBoxGame 网络的 BungeeCord 路由插件，负责登录服、大厅服、游戏房间和常驻生存大服的分配、状态探测、队列、预约、传送、失败回退及短周期断线重连。
 
-插件支持 `LOGIN`、`LOBBY`、`GAME` 三类服务器组；游戏房间按 MOTD 状态和容量选择，玩家断线后可在有效期内回到原比赛。所有服务器地址、端口、组名、提示文本和超时值均通过配置文件维护，不使用 Redis。
+插件支持 `LOGIN`、`LOBBY`、`GAME`、`SURVIVAL` 四类服务器组；游戏房间按 MOTD 状态和容量选择，玩家断线后可在有效期内回到原比赛；常驻生存大服使用普通 ping 与容量校验直接连接。所有服务器地址、端口、组名、提示文本和超时值均通过配置文件维护，不使用 Redis。
 
 ## 安装/部署
 
@@ -10,8 +10,8 @@ MoBoxGame-Proxy 是 MoBoxGame 网络的 BungeeCord 路由插件，负责登录�
    - `MoBoxGame-Lib-Bungee-*.jar`
    - `MoBoxGame-Proxy-*.jar`
 2. 启动一次代理，首次启动会生成默认配置文件。
-3. 编辑 `plugins/MoBoxGame-Proxy/servers.yml`，填写登录服、大厅服和游戏服名称、地址、端口及所属组。
-4. 编辑 `plugins/MoBoxGame-Proxy/groups.yml`，确认 `LOGIN`、`LOBBY`、`GAME` 组类型、`game-id` 和组级策略。
+3. 编辑 `plugins/MoBoxGame-Proxy/servers.yml`，填写登录服、大厅服、游戏服和生存大服名称、地址、端口及所属组。
+4. 编辑 `plugins/MoBoxGame-Proxy/groups.yml`，确认 `LOGIN`、`LOBBY`、`GAME`、`SURVIVAL` 组类型、`game-id` 和组级策略。
 5. 编辑 `plugins/MoBoxGame-Proxy/config.yml`，根据部署情况设置认证、探测、队列、预约、重连和 MySQL。
 6. 重启 BungeeCord，或执行 `/moboxproxy reload` 重载安全配置。
 7. 如启用 MySQL，请先准备数据库账号并允许插件自动创建所需短表。
@@ -19,7 +19,7 @@ MoBoxGame-Proxy 是 MoBoxGame 网络的 BungeeCord 路由插件，负责登录�
 注意：
 
 - 登录状态限制依赖 MoBoxGame-Auth。未部署 Auth 时，可将 `auth.require-authentication` 临时设为 `false` 进行路由联调。
-- 后端服务器需要发布 MoBoxGame-Lib 标准的 MOTD 状态机器行，游戏房还需要报告当前 `matchId`。
+- 登录服/大厅服可选发布 MoBoxGame-Lib MOTD 机器行；游戏房需要机器行并报告当前 `matchId`；`SURVIVAL` 只使用普通服务器 ping，不要求机器行。
 - 同一个代理只应安装一份共享 `MoBoxGame-Lib-Bungee`，不要重复放置多个 Lib JAR。
 
 ## 配置文件
@@ -29,8 +29,8 @@ MoBoxGame-Proxy 是 MoBoxGame 网络的 BungeeCord 路由插件，负责登录�
 | 文件 | 用途 |
 |---|---|
 | `config.yml` | 探测、路由、认证、队列、预约、重连、MySQL、维护模式及权限节点 |
-| `servers.yml` | 服务器名称、显示名称、地址、端口、所属组和启用状态 |
-| `groups.yml` | 服务器组类型、游戏 ID、队列开关、VIP 独立队列开关和满房权限 |
+| `servers.yml` | 服务器名称、显示名称、地址、端口、所属组（含 `survival` 组示例）和启用状态 |
+| `groups.yml` | 服务器组类型（含 `SURVIVAL`）、游戏 ID、队列开关、VIP 独立队列开关和满房权限 |
 | `messages.yml` | 玩家提示、命令提示、重连提示和日志文本 |
 
 常用配置说明：
@@ -62,9 +62,9 @@ MoBoxGame-Proxy 是 MoBoxGame 网络的 BungeeCord 路由插件，负责登录�
 |---|---|---|
 | `/moboxproxy help` | 查看可用命令 | 无 |
 | `/moboxproxy status` | 查看代理状态、在线人数、服务器数和预约数 | `moboxgame.proxy.admin` |
-| `/moboxproxy groups` | 查看服务器组、类型和健康服务器数量 | `moboxgame.proxy.admin` |
-| `/moboxproxy rooms [游戏]` | 查看全部房间或指定游戏房间状态 | `moboxgame.proxy.admin` |
-| `/moboxproxy queue [游戏]` | 查看全部队列、指定游戏队列或个人队列状态 | `moboxgame.proxy.use` |
+| `/moboxproxy groups` | 查看服务器组、类型（含 `SURVIVAL`）和健康服务器数量 | `moboxgame.proxy.admin` |
+| `/moboxproxy rooms [游戏]` | 查看全部 GAME 房间或指定游戏房间状态 | `moboxgame.proxy.admin` |
+| `/moboxproxy queue [游戏]` | 查看全部 GAME 队列、指定游戏队列或个人队列状态 | `moboxgame.proxy.use` |
 | `/moboxproxy join <游戏>` | 进入指定游戏；无可用房间时进入队列 | `moboxgame.proxy.use` |
 | `/moboxproxy leave` | 离开当前游戏队列 | `moboxgame.proxy.use` |
 | `/moboxproxy lobby` | 返回大厅，并禁止当前游戏误重连 | `moboxgame.proxy.use` |
@@ -148,6 +148,17 @@ groups:
 - 通过 Lobby 菜单离开队列时，提示由 Lobby 显示，Proxy 只同步移除队列。
 - 玩家掉线、主动离开或代理重启会清理对应队列状态。
 
+### 常驻生存大服（SURVIVAL）
+
+- 在 `servers.yml` 中将生存节点（模板示例为 `survival-01`，端口 `25801`）的 `group` 指向 `survival`。
+- 在 `groups.yml` 中配置 `survival` 组：`type: 'SURVIVAL'`、`fallback-group: 'lobby'`、`queue-enabled: false`、`vip-priority: false`，不需要 `game-id`。
+- 已认证玩家从 Lobby 通过 BungeeCord `Connect` 直接连接目标 SURVIVAL 服务器；代理校验服务器健康状态和在线/最大人数容量后放行。
+- 目标服务器离线、排空或满员时，代理会发送友好提示并取消本次切换，玩家留在当前 Lobby，不会被直接断线。
+- 未认证玩家仍由原登录链路拦截；SURVIVAL 不创建房间预约、不进入游戏队列、不生成 `matchId`，也不发送游戏房间的 `PLAYER_CONNECT` / `PLAYER_LEAVE_GAME` 消息。
+- SURVIVAL 健康探测只使用普通服务器 ping 的在线/容量，不要求 MOTD 机器行。
+- 生存服异常断线或被踢出时只回退到 `lobby` 组，不回到登录服；Lobby/Auth 初始化和回退不会误选 SURVIVAL。
+- `/moboxproxy groups` 会显示 SURVIVAL 组；`/moboxproxy rooms` 和 `/moboxproxy queue` 仍只处理 GAME。
+
 ### 断线重连
 
 - 玩家在游戏服异常断线时，代理记录原服务器、游戏、`matchId` 和断线时间。
@@ -161,8 +172,8 @@ groups:
 
 - 适用于兼容 BungeeCord 插件接口的代理服务端。
 - 兼容 Java 8 及以上运行环境；较新的 BungeeCord 版本按自身要求使用 JDK 17 或更高版本。
-- 登录服、大厅服和游戏服可使用不同 Minecraft 版本，客户端协议兼容由 ViaVersion / ViaBackwards 负责。
-- 后端需要提供 MoBoxGame-Lib 标准 MOTD 状态；游戏房需要提供可选的 `matchId`。
+- 登录服、大厅服、游戏服和生存大服可使用不同 Minecraft 版本，客户端协议兼容由 ViaVersion / ViaBackwards 负责。
+- 登录服、大厅服可使用 MoBoxGame-Lib 标准 MOTD 状态，游戏房需要提供可选的 `matchId`；SURVIVAL 仅依赖普通服务器 ping 容量信息。
 - 登录状态与权限由 MoBoxGame-Auth 和 LuckPerms 协同维护。
 - MySQL 可选；关闭时预约和重连会话仅保存在内存中。
 - 不使用 Redis。
@@ -176,6 +187,10 @@ groups:
 **大厅或登录服无法分配**
 
 检查 `servers.yml` 中的地址、端口和组名，确认对应服务器正在监听且 MOTD 探测成功。
+
+**生存大服无法进入**
+
+确认 `groups.yml` 中对应组使用 `type: 'SURVIVAL'`，`servers.yml` 中目标生存服务器已启用且普通 ping 成功，当前在线人数小于最大人数，并确认玩家已完成认证。满员或离线时玩家会留在当前 Lobby。
 
 **游戏房一直不可加入**
 
@@ -195,7 +210,7 @@ groups:
 
 **玩家不能直接跳转某台服务器**
 
-代理默认阻止直接前往未纳管服务器和直接进入游戏房。请通过大厅菜单、`/moboxproxy join` 或管理员 `send` 命令路由。
+代理默认阻止直接前往未纳管服务器和直接进入游戏房；已认证玩家从 Lobby 直连健康且有容量的 SURVIVAL 服务器会正常放行。游戏房请通过大厅菜单、`/moboxproxy join` 或管理员 `send` 命令路由。
 
 **修改配置后部分内容没有生效**
 

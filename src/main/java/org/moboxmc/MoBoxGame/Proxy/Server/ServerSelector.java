@@ -8,7 +8,7 @@ import org.moboxmc.MoBoxGame.Proxy.Reservation.ReservationManager;
 import java.util.List;
 
 /**
- * 登录服、大厅服和游戏房间的选择算法。
+ * 登录服、大厅服、游戏房间和常驻生存服的选择算法。
  */
 public final class ServerSelector {
     private ServerSelector() {
@@ -22,7 +22,7 @@ public final class ServerSelector {
             if (excludedServer != null && excludedServer.equals(server.getName())) {
                 continue;
             }
-            if (server.getDefinition().getGroupType() == GroupType.GAME) {
+            if (!isControlPlaneServer(server.getDefinition().getGroupType())) {
                 continue;
             }
             if (!server.isHealthy(settings,now)) {
@@ -33,6 +33,11 @@ public final class ServerSelector {
             }
         }
         return best;
+    }
+
+    /** 控制面自动选择只接受 LOGIN/LOBBY，不选 GAME 或 SURVIVAL。 */
+    static boolean isControlPlaneServer(GroupType type) {
+        return type == GroupType.LOGIN || type == GroupType.LOBBY;
     }
 
     public static ManagedServer selectFallbackServer(ServerRegistry registry, String startGroupId,

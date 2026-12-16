@@ -1,7 +1,7 @@
 # MoBoxGame-Proxy 服务器组配置
 #
 # 服务器加入哪个组由 servers.yml 的 group 字段决定。
-# type 取值：LOGIN、LOBBY、GAME。
+# type 取值：LOGIN、LOBBY、GAME、SURVIVAL。
 groups:
   login:
     display-name: '登录服组'
@@ -17,6 +17,14 @@ groups:
     # 优先在同组寻找健康节点；整组不可用时回退到登录服等待。
     # LOGIN/LOBBY 间回退带循环检测，不会无限切换。
     fallback-group: 'login'
+    queue-enabled: false
+    vip-priority: false
+  survival:
+    display-name: '生存大服'
+    type: 'SURVIVAL'
+    # 常驻生存服使用普通服务器 ping 和容量检查，不使用房间队列与 MOTD 机器行，也不需要 game-id。
+    # 异常断线或踢出时回退到 lobby 组，不回登录服；大厅/登录初始化不会主动选择该组。
+    fallback-group: 'lobby'
     queue-enabled: false
     vip-priority: false
   hunter:

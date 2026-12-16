@@ -142,9 +142,11 @@ public class MotdProbeService {
             max = online;
         }
 
+        GroupType groupType = server.getDefinition().getGroupType();
         MotdStatus status = null;
         boolean parsed = false;
-        String machineLine = findMachineLine(ping);
+        //生存大服只使用普通 ping 的在线/容量，不要求也不解析 MBG 机器行。
+        String machineLine = expectedServerType(groupType) == null ? null : findMachineLine(ping);
         if (machineLine != null) {
             MotdParseResult result = lib.getMotdCodec().decode(machineLine);
             if (result.isAvailable() && isExpected(server,result.getStatus())) {
@@ -155,9 +157,9 @@ public class MotdProbeService {
             }
         }
 
-        if (status == null && server.getDefinition().getGroupType() != GroupType.GAME) {
+        if (status == null && (groupType == GroupType.LOGIN || groupType == GroupType.LOBBY)) {
             status = new MotdStatus();
-            status.setServerType(expectedServerType(server.getDefinition().getGroupType()));
+            status.setServerType(expectedServerType(groupType));
             status.setGameId("-");
             status.setRoomId(server.getName());
             status.setState(GameState.IDLE);
@@ -176,7 +178,8 @@ public class MotdProbeService {
     }
 
     private boolean isExpected(ManagedServer server, MotdStatus status) {
-        if (status == null || status.getServerType() != expectedServerType(server.getDefinition().getGroupType())) {
+        ServerType expectedType = expectedServerType(server.getDefinition().getGroupType());
+        if (status == null || expectedType == null || status.getServerType() != expectedType) {
             return false;
         }
         if (server.getDefinition().getGroupType() == GroupType.GAME) {
@@ -186,14 +189,17 @@ public class MotdProbeService {
         return true;
     }
 
-    private ServerType expectedServerType(GroupType type) {
+    static ServerType expectedServerType(GroupType type) {
         if (type == GroupType.LOGIN) {
             return ServerType.LOGIN;
         }
         if (type == GroupType.LOBBY) {
             return ServerType.LOBBY;
         }
-        return ServerType.GAME;
+        if (type == GroupType.GAME) {
+            return ServerType.GAME;
+        }
+        return null;
     }
 
     private String findMachineLine(ServerPing ping) {

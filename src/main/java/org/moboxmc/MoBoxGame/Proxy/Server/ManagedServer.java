@@ -4,6 +4,7 @@ import net.md_5.bungee.api.config.ServerInfo;
 import org.moboxmc.MoBoxGame.Lib.Model.GameState;
 import org.moboxmc.MoBoxGame.Lib.Model.MotdStatus;
 import org.moboxmc.MoBoxGame.Lib.Model.ServerType;
+import org.moboxmc.MoBoxGame.Proxy.Config.GroupType;
 import org.moboxmc.MoBoxGame.Proxy.Config.ProxySettings;
 import org.moboxmc.MoBoxGame.Proxy.Config.ServerDefinition;
 
@@ -166,7 +167,7 @@ public class ManagedServer {
     }
 
     public boolean isGameJoinable(ProxySettings settings, long now, int localReservations, boolean allowFull) {
-        if (definition.getGroupType() != org.moboxmc.MoBoxGame.Proxy.Config.GroupType.GAME
+        if (definition.getGroupType() != GroupType.GAME
                 || !isHealthy(settings,now) || status == null) {
             return false;
         }
@@ -178,6 +179,22 @@ public class ManagedServer {
             return false;
         }
         return allowFull || getAvailableSlots(localReservations) > 0;
+    }
+
+    /**
+     * 常驻生存服不要求 MOTD 机器行，只要普通 ping 成功且容量字段已知即视为在线。
+     */
+    public boolean isSurvivalOnline(ProxySettings settings, long now) {
+        return definition.getGroupType() == GroupType.SURVIVAL
+                && isHealthy(settings,now) && max > 0;
+    }
+
+    public boolean isSurvivalFull(ProxySettings settings, long now) {
+        return isSurvivalOnline(settings,now) && getAvailableSlots(0) <= 0;
+    }
+
+    public boolean isSurvivalJoinable(ProxySettings settings, long now) {
+        return isSurvivalOnline(settings,now) && getAvailableSlots(0) > 0;
     }
 
     public int getAvailableSlots(int localReservations) {

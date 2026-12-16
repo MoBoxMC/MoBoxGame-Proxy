@@ -6,7 +6,8 @@ package org.moboxmc.MoBoxGame.Proxy.Config;
 public enum GroupType {
     LOGIN,
     LOBBY,
-    GAME;
+    GAME,
+    SURVIVAL;
 
     public static GroupType fromCode(String code) {
         if (code == null) {

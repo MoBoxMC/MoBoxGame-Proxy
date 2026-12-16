@@ -47,12 +47,51 @@ public class FallbackPlannerTest {
         assertFalse(chain.contains("game"));
     }
 
+    @Test
+    public void survivalFallbackReturnsOnlyToLobby() {
+        List<String> chain = FallbackPlanner.plan(groups(),"survival",true);
+        assertEquals(2,chain.size());
+        assertEquals("survival",chain.get(0));
+        assertEquals("lobby",chain.get(1));
+        assertFalse(chain.contains("login"));
+        assertTrue(ServerSelector.isControlPlaneServer(GroupType.LOBBY));
+        assertFalse(ServerSelector.isControlPlaneServer(GroupType.SURVIVAL));
+        assertFalse(ServerSelector.isControlPlaneServer(GroupType.GAME));
+    }
+
+    @Test
+    public void loginAndLobbyInitializationNeverSelectsSurvival() {
+        Map<String,ServerGroup> groups = groups();
+        assertFalse(FallbackPlanner.plan(groups,"login",true).contains("survival"));
+        assertFalse(FallbackPlanner.plan(groups,"lobby",true).contains("survival"));
+
+        groups.put("lobby",new ServerGroup("lobby","Lobby",GroupType.LOBBY,"",
+                "survival",false,false,null));
+        List<String> misconfigured = FallbackPlanner.plan(groups,"lobby",true);
+        assertEquals(1,misconfigured.size());
+        assertEquals("lobby",misconfigured.get(0));
+        assertFalse(misconfigured.contains("survival"));
+    }
+
+    @Test
+    public void survivalNeverFallsBackToLogin() {
+        Map<String,ServerGroup> groups = groups();
+        groups.put("survival",new ServerGroup("survival","Survival",GroupType.SURVIVAL,"",
+                "login",false,false,null));
+        List<String> chain = FallbackPlanner.plan(groups,"survival",true);
+        assertEquals(1,chain.size());
+        assertEquals("survival",chain.get(0));
+        assertFalse(chain.contains("login"));
+    }
+
     private Map<String,ServerGroup> groups() {
         Map<String,ServerGroup> groups = new LinkedHashMap<String,ServerGroup>();
         groups.put("login",new ServerGroup("login","Login",GroupType.LOGIN,"",
                 "lobby",false,false,null));
         groups.put("lobby",new ServerGroup("lobby","Lobby",GroupType.LOBBY,"",
                 "login",false,false,null));
+        groups.put("survival",new ServerGroup("survival","Survival",GroupType.SURVIVAL,"",
+                "lobby",false,false,null));
         return groups;
     }
 }

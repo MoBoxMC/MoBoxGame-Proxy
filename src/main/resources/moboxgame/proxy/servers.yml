@@ -45,3 +45,9 @@ servers:
     port: 30301
     group: 'bedwars'
     enabled: true
+  survival-01:
+    display-name: '生存大服 01'
+    address: '127.0.0.1'
+    port: 25801
+    group: 'survival'
+    enabled: true

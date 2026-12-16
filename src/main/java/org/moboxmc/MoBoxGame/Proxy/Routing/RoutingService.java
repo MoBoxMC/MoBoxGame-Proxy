@@ -520,9 +520,7 @@ public class RoutingService {
         if (definition.getDefinition().getGroupType() == GroupType.GAME) {
             reservations.releaseByPlayer(player.getUniqueId(),"RELEASED");
         }
-        String startGroupId = definition.getDefinition().getGroupType() == GroupType.LOGIN
-                ? registry.getSettings().getLoginGroupId() : registry.getSettings().getLobbyGroupId();
-        connectFallback(player,startGroupId,disconnectedServer);
+        connectFallback(player,fallbackStartGroupId(definition),disconnectedServer);
     }
 
     public ManagedServer kickFallbackTarget(ProxiedPlayer player, String kickedFrom) {
@@ -535,13 +533,30 @@ public class RoutingService {
             reservations.releaseByPlayer(player.getUniqueId(),"RELEASED");
         }
         session.clearPending();
-        String startGroupId = definition.getDefinition().getGroupType() == GroupType.LOGIN
-                ? registry.getSettings().getLoginGroupId() : registry.getSettings().getLobbyGroupId();
+        String startGroupId = fallbackStartGroupId(definition);
         ManagedServer target = selectFallbackTarget(player,session,startGroupId,kickedFrom,true);
         if (target != null) {
             session.prepare(target.getName(),PendingAction.FALLBACK,null,null);
         }
         return target;
+    }
+
+    private String fallbackStartGroupId(ManagedServer definition) {
+        return fallbackStartGroupId(definition.getDefinition().getGroupType(),
+                definition.getGroupId(),registry.getSettings().getLoginGroupId(),
+                registry.getSettings().getLobbyGroupId());
+    }
+
+    static String fallbackStartGroupId(GroupType type, String serverGroupId,
+                                       String loginGroupId, String lobbyGroupId) {
+        if (type == GroupType.LOGIN) {
+            return loginGroupId;
+        }
+        if (type == GroupType.SURVIVAL) {
+            //生存大服断线/踢出只沿 survival -> lobby 回退，不回登录服。
+            return serverGroupId;
+        }
+        return lobbyGroupId;
     }
 
     public boolean sendToServer(ProxiedPlayer player, String serverName) {
@@ -679,7 +694,8 @@ public class RoutingService {
             return;
         }
         ManagedServer current = registry.get(session.getCurrentServer());
-        if (current != null && current.getDefinition().getGroupType() == GroupType.LOBBY) {
+        if (current != null && (current.getDefinition().getGroupType() == GroupType.LOBBY
+                || current.getDefinition().getGroupType() == GroupType.SURVIVAL)) {
             return;
         }
         if (session.getPendingAction() == PendingAction.LOBBY && session.getExpectedServer() != null) {

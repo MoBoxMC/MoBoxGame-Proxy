@@ -26,5 +26,7 @@ public class MessagesConfigTest {
         assertTrue(config.contains("value.normal"));
         assertFalse(config.getString("queue.joined","").isEmpty());
         assertFalse(config.getString("command.queue-line","").isEmpty());
+        assertFalse(config.getString("routing.survival-full","").isEmpty());
+        assertFalse(config.getString("routing.survival-unavailable","").isEmpty());
     }
 }

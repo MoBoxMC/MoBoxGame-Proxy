@@ -14,6 +14,7 @@ import org.moboxmc.MoBoxGame.Proxy.Reconnect.ReconnectSettings;
 import java.util.Collections;
 
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 public class ManagedServerTest {
@@ -52,6 +53,35 @@ public class ManagedServerTest {
         assertFalse(running.isGameJoinable(settings,now,0,true));
     }
 
+    @Test
+    public void survivalUsesPlainPingWithoutMachineLine() {
+        ProxySettings settings = settings();
+        long now = System.currentTimeMillis();
+        ManagedServer survival = survivalServer(5,20);
+
+        assertNull(survival.getStatus());
+        assertTrue(survival.isSurvivalOnline(settings,now));
+        assertTrue(survival.isSurvivalJoinable(settings,now));
+        assertFalse(survival.isSurvivalFull(settings,now));
+        assertFalse(survival.isGameJoinable(settings,now,0,false));
+    }
+
+    @Test
+    public void survivalFullOrOfflineIsNotJoinable() {
+        ProxySettings settings = settings();
+        long now = System.currentTimeMillis();
+
+        ManagedServer full = survivalServer(20,20);
+        assertTrue(full.isSurvivalOnline(settings,now));
+        assertTrue(full.isSurvivalFull(settings,now));
+        assertFalse(full.isSurvivalJoinable(settings,now));
+
+        ManagedServer offline = survivalServer(5,20);
+        offline.setManualMode(ManualMode.OFFLINE);
+        assertFalse(offline.isSurvivalOnline(settings,now));
+        assertFalse(offline.isSurvivalJoinable(settings,now));
+    }
+
     private ManagedServer server(GameState state, int online, int max, int reserved) {
         ServerDefinition definition = new ServerDefinition(
                 "hunter-01","Hunter 01","127.0.0.1",30101,"hunter",GroupType.GAME,"hunter");
@@ -67,6 +97,14 @@ public class ManagedServerTest {
         status.setMapId("map01");
         status.setMatchId("MATCH001");
         server.recordProbe(status,true,online,max,reserved,0L,"MATCH001");
+        return server;
+    }
+
+    private ManagedServer survivalServer(int online, int max) {
+        ServerDefinition definition = new ServerDefinition(
+                "survival-01","生存大服 01","127.0.0.1",25801,"survival",GroupType.SURVIVAL,null);
+        ManagedServer server = new ManagedServer(definition,null);
+        server.recordProbe(null,false,online,max,0,0L,null);
         return server;
     }
 

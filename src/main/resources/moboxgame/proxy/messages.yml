@@ -43,6 +43,8 @@ routing:
   fallback-cooldown: '&c短时间内自动切换次数过多，已暂停回退，请稍后重试。'
   direct-game-denied: '&c请通过大厅或 /moboxproxy join <游戏> 进入游戏。'
   already-in-game: '&e你已经在该游戏房间中。'
+  survival-full: '&e生存大服当前已满，请稍后再试。'
+  survival-unavailable: '&c生存大服当前不可用，请稍后再试。'
 
 queue:
   joined: '&e已加入 &f{0}&e 队列，当前排队位置：&f{1}&e。'
